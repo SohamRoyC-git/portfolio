@@ -253,34 +253,20 @@ export default function Home() {
       }
     }
 
-    // On mobile (< 768px), "monument-statement" and "monument-creed" live in the unified 3D camera depth tunnel in #hero-wrapper
+    // On mobile (< 768px), "monument-statement" lives in the unified 3D camera depth tunnel in #hero-wrapper
     if (typeof window !== "undefined" && window.innerWidth < 768) {
       const heroEl = document.getElementById("hero-wrapper");
-      if (heroEl) {
-        if (id === "monument-statement") {
-          const target = heroEl.offsetTop + (heroEl.offsetHeight - window.innerHeight) * 0.40;
-          if (lenisRef.current) {
-            lenisRef.current.scrollTo(target, { duration: 1.0 });
-          } else if (scrollerRef.current) {
-            scrollerRef.current.scrollTo({ top: target, behavior: "smooth" });
-          }
-          setTimeout(() => {
-            ScrollTrigger.refresh();
-          }, 150);
-          return;
+      if (heroEl && id === "monument-statement") {
+        const target = heroEl.offsetTop + (heroEl.offsetHeight - window.innerHeight) * 0.40;
+        if (lenisRef.current) {
+          lenisRef.current.scrollTo(target, { duration: 1.0 });
+        } else if (scrollerRef.current) {
+          scrollerRef.current.scrollTo({ top: target, behavior: "smooth" });
         }
-        if (id === "monument-creed") {
-          const target = heroEl.offsetTop + (heroEl.offsetHeight - window.innerHeight) * 0.55;
-          if (lenisRef.current) {
-            lenisRef.current.scrollTo(target, { duration: 1.0 });
-          } else if (scrollerRef.current) {
-            scrollerRef.current.scrollTo({ top: target, behavior: "smooth" });
-          }
-          setTimeout(() => {
-            ScrollTrigger.refresh();
-          }, 150);
-          return;
-        }
+        setTimeout(() => {
+          ScrollTrigger.refresh();
+        }, 150);
+        return;
       }
     }
 

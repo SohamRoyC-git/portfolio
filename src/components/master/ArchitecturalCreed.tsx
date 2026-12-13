@@ -27,6 +27,7 @@ export const ArchitecturalCreed: React.FC = memo(() => {
   const headerLineRef = useRef<HTMLDivElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
   const ribbonPathRef = useRef<SVGPathElement | null>(null);
+  const tracerDotRef = useRef<SVGCircleElement | null>(null);
 
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -56,8 +57,13 @@ export const ArchitecturalCreed: React.FC = memo(() => {
             end: "bottom 92%",
             scrub: 0.35,
             onUpdate: (self) => {
+              if (tracerDotRef.current) {
+                const pt = pathEl.getPointAtLength(self.progress * len);
+                tracerDotRef.current.setAttribute("cx", pt.x.toFixed(1));
+                tracerDotRef.current.setAttribute("cy", pt.y.toFixed(1));
+              }
               if (headerRef.current) {
-                const v = Math.max(-1.8, Math.min(1.8, self.getVelocity() * 0.0012));
+                const v = Math.max(-2.0, Math.min(2.0, self.getVelocity() * 0.0014));
                 gsap.to(headerRef.current, { skewY: v, duration: 0.35, ease: "power3.out", overwrite: "auto" });
               }
             },
@@ -133,18 +139,38 @@ export const ArchitecturalCreed: React.FC = memo(() => {
         if (content) {
           gsap.fromTo(
             content,
-            { y: 24, x: isDesktop ? (isEven ? -16 : 16) : 0, opacity: 0 },
+            { y: 42, x: isDesktop ? (isEven ? -42 : 42) : 0, opacity: 0.25 },
             {
               y: 0,
               x: 0,
               opacity: 1,
-              duration: 0.75,
-              ease: "power3.out",
+              ease: "none",
               scrollTrigger: {
                 trigger: item,
                 scroller: scrollerEl,
-                start: "top 85%",
-                once: true,
+                start: "top 92%",
+                end: "top 42%",
+                scrub: 0.5,
+              },
+            }
+          );
+        }
+
+        const numeral = item.querySelector(".creed-numeral");
+        if (numeral) {
+          gsap.fromTo(
+            numeral,
+            { y: 38, scale: 0.86 },
+            {
+              y: -22,
+              scale: 1.04,
+              ease: "none",
+              scrollTrigger: {
+                trigger: item,
+                scroller: scrollerEl,
+                start: "top 95%",
+                end: "bottom 15%",
+                scrub: 0.5,
               },
             }
           );
@@ -266,6 +292,15 @@ export const ArchitecturalCreed: React.FC = memo(() => {
             strokeLinecap="round"
             strokeLinejoin="round"
           />
+          <circle
+            ref={tracerDotRef}
+            cx="610"
+            cy="-20"
+            r="14"
+            fill="#F2462E"
+            stroke="#EEE5D4"
+            strokeWidth="4"
+          />
         </svg>
 
         <section
@@ -330,10 +365,10 @@ export const ArchitecturalCreed: React.FC = memo(() => {
                         {/* Hairline Top Rule Sweep */}
                         <div className="creed-rule w-full h-[1px] bg-[#1D4A35]/20 mb-5" />
 
-                        {/* Top Row: Tomato Red Numeral + Inline Monolinear Badge (Unified Sans Typography) */}
+                        {/* Top Row: Scrub-Floating Tomato Red Numeral + Inline Monolinear Badge */}
                         <div className="flex items-center gap-3.5 mb-4">
                           <span
-                            className="font-sans font-black tabular-nums tracking-tighter text-5xl sm:text-6xl leading-none text-[#F2462E] select-none"
+                            className="creed-numeral inline-block font-sans font-black tabular-nums tracking-tighter text-5xl sm:text-6xl leading-none text-[#F2462E] select-none will-change-transform"
                           >
                             {item.num}
                           </span>

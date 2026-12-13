@@ -70,6 +70,7 @@ export default function Home() {
 
   const lenisRef = useRef<Lenis | null>(null);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const globalProgressRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -99,7 +100,14 @@ export default function Home() {
       (window as any).lenis = lenis;
       lenis.stop(); // Strictly lock scrolling until laptop is clicked
 
-      lenis.on("scroll", ScrollTrigger.update);
+      lenis.on("scroll", () => {
+        ScrollTrigger.update();
+        if (globalProgressRef.current && scrollerRef.current) {
+          const maxScroll = Math.max(1, scrollerRef.current.scrollHeight - scrollerRef.current.clientHeight);
+          const pct = Math.min(1, Math.max(0, scrollerRef.current.scrollTop / maxScroll));
+          globalProgressRef.current.style.transform = `scaleX(${pct})`;
+        }
+      });
 
       tickerCallback = (time: number) => {
         lenis.raf(time * 1000);
@@ -291,6 +299,15 @@ export default function Home() {
 
       {/* 2. Architectural Minimal Navigation */}
       <MasterNav onNavigate={handleNavigate} activeId={activeId} />
+
+      {/* Global Top Scroll Progress Hairline */}
+      <div className="fixed top-0 left-0 right-0 h-[2.5px] z-[70] pointer-events-none bg-transparent">
+        <div
+          ref={globalProgressRef}
+          className="h-full w-full origin-left bg-gradient-to-r from-[#F2462E] via-[#FF8C38] to-[#1D4A35]"
+          style={{ transform: "scaleX(0)" }}
+        />
+      </div>
 
       {/* Tactile In-App Pull-Down Refresh (Leaves browser bottom toolbar locked & stable) */}
       <PullToRefresh scrollerRef={scrollerRef} />

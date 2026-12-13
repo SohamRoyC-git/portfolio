@@ -356,6 +356,27 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
           }
         );
       }
+
+      const marqueeStage = sectionRef.current.querySelector(".matrix-marquee-stage");
+      if (marqueeStage) {
+        gsap.fromTo(
+          marqueeStage,
+          { y: 55, scale: 0.92, rotateZ: -1.5 },
+          {
+            y: -20,
+            scale: 1.0,
+            rotateZ: 0,
+            ease: "none",
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              scroller: scrollerEl,
+              start: "top 90%",
+              end: "bottom 20%",
+              scrub: 0.55,
+            },
+          }
+        );
+      }
     }, sectionRef);
 
     return () => ctx.revert();
@@ -494,7 +515,7 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
           {/* ----------------------------------------------------------------------- */}
           {/* RIGHT COLUMN: 4-COLUMN VERTICAL MARQUEE / FULL ROW-WISE EXPLORATION VIEW*/}
           {/* ----------------------------------------------------------------------- */}
-          <div className="lg:col-span-7 w-full flex justify-center">
+          <div className="matrix-marquee-stage lg:col-span-7 w-full flex justify-center will-change-transform">
             
             <AnimatePresence mode="wait">
               {!isExplorationMode ? (

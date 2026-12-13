@@ -425,6 +425,35 @@ export const MonumentalHero: React.FC<MonumentalHeroProps> = memo(({ onExplore, 
             scrub: 0.6,
           },
         });
+
+        const heroSoham = desktopSectionRef.current.querySelector(".hero-word-soham");
+        const heroRoy = desktopSectionRef.current.querySelector(".hero-word-roy");
+        if (heroSoham) {
+          gsap.to(heroSoham, {
+            y: -75,
+            scale: 0.94,
+            ease: "none",
+            scrollTrigger: {
+              trigger: desktopSectionRef.current,
+              start: "top top",
+              end: "bottom top",
+              scrub: 0.5,
+            },
+          });
+        }
+        if (heroRoy) {
+          gsap.to(heroRoy, {
+            y: -35,
+            letterSpacing: "0.08em",
+            ease: "none",
+            scrollTrigger: {
+              trigger: desktopSectionRef.current,
+              start: "top top",
+              end: "bottom top",
+              scrub: 0.5,
+            },
+          });
+        }
       }
     });
 
@@ -735,11 +764,11 @@ export const MonumentalHero: React.FC<MonumentalHeroProps> = memo(({ onExplore, 
           {/* Signature Aesthetic Font Pairing (Citadel Script + Helvetica Compressed - Matching 'Soft Light') */}
           <h1 className="relative flex flex-col items-center justify-center text-center select-none mb-6">
             {/* Word 1: Soham in Citadel Script (matching 'Soft') */}
-            <span className="font-citadel font-normal text-[8.5rem] md:text-[10rem] lg:text-[11.5rem] xl:text-[13rem] text-[#FFFDF8] leading-[0.76] relative z-20 -mb-6 md:-mb-8 lg:-mb-10 xl:-mb-12 -translate-x-7 md:-translate-x-11 lg:-translate-x-14 drop-shadow-[0_4px_8px_rgba(0,0,0,0.75)] drop-shadow-[0_12px_24px_rgba(0,0,0,0.55)]">
+            <span className="hero-word-soham font-citadel font-normal text-[8.5rem] md:text-[10rem] lg:text-[11.5rem] xl:text-[13rem] text-[#FFFDF8] leading-[0.76] relative z-20 -mb-6 md:-mb-8 lg:-mb-10 xl:-mb-12 -translate-x-7 md:-translate-x-11 lg:-translate-x-14 drop-shadow-[0_4px_8px_rgba(0,0,0,0.75)] drop-shadow-[0_12px_24px_rgba(0,0,0,0.55)] will-change-transform">
               Soham
             </span>
             {/* Word 2: Roychoudhury in Helvetica Compressed (matching 'Light') */}
-            <span className="font-helvetica font-normal text-[6.5rem] md:text-[7.5rem] lg:text-[8.5rem] xl:text-[9.5rem] text-[#F8F5EE] tracking-[0.03em] leading-[0.84] relative z-10 drop-shadow-[0_8px_30px_rgba(0,0,0,0.9)]">
+            <span className="hero-word-roy font-helvetica font-normal text-[6.5rem] md:text-[7.5rem] lg:text-[8.5rem] xl:text-[9.5rem] text-[#F8F5EE] tracking-[0.03em] leading-[0.84] relative z-10 drop-shadow-[0_8px_30px_rgba(0,0,0,0.9)] will-change-transform">
               Roychoudhury
             </span>
           </h1>

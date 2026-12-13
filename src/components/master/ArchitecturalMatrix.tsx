@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { TechIcons } from "./TechIcons";
 import { Magnetic } from "./Magnetic";
+import { RibbonSurfer, RibbonSurferHandle } from "./RibbonSurfer";
 
 interface TechItem {
   id: string;
@@ -284,7 +285,9 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
   const [searchFilter, setSearchFilter] = useState<string>("");
 
   const sectionRef = useRef<HTMLElement | null>(null);
+  const ribbonSvgRef = useRef<SVGSVGElement | null>(null);
   const sidewaysRibbonRef = useRef<SVGPathElement | null>(null);
+  const surferRef = useRef<RibbonSurferHandle | null>(null);
 
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -310,6 +313,13 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
           end: "bottom 92%",
           scrub: 0.35,
           onUpdate: (self) => {
+            surferRef.current?.update(
+              self.progress,
+              self.getVelocity(),
+              pathEl,
+              ribbonSvgRef.current,
+              sectionRef.current
+            );
             const hl = sectionRef.current?.querySelector(".matrix-mask-line");
             if (hl) {
               const v = Math.max(-1.6, Math.min(1.6, self.getVelocity() * 0.001));
@@ -419,6 +429,7 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
 
       {/* Sideways Sweeping 2D Forest Ribbon (Mobile: dedicated horizontal wave band between header & marquee; Desktop: full-bleed sideways wave) */}
       <svg
+        ref={ribbonSvgRef}
         className="block absolute inset-x-0 top-[35%] h-[220px] lg:inset-0 lg:h-full w-full pointer-events-none z-0 overflow-visible"
         viewBox="0 0 1440 800"
         preserveAspectRatio="none"
@@ -433,6 +444,9 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
           strokeLinejoin="round"
         />
       </svg>
+
+      {/* Two26-Inspired 2D Animated Vector Surfer riding the Tech Stack Ribbon */}
+      <RibbonSurfer ref={surferRef} orientation="horizontal" />
 
       <div className="relative z-10 max-w-7xl mx-auto flex flex-col justify-between flex-1 gap-12 sm:gap-16">
         

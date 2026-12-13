@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/dist/ScrollTrigger";
 import { motion } from "framer-motion";
 import { GraduationCap, Trophy, Cpu, Award } from "lucide-react";
+import { RibbonSurfer, RibbonSurferHandle } from "./RibbonSurfer";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -26,8 +27,9 @@ export const ArchitecturalCreed: React.FC = memo(() => {
   const headerRef = useRef<HTMLDivElement | null>(null);
   const headerLineRef = useRef<HTMLDivElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
+  const ribbonSvgRef = useRef<SVGSVGElement | null>(null);
   const ribbonPathRef = useRef<SVGPathElement | null>(null);
-  const tracerDotRef = useRef<SVGCircleElement | null>(null);
+  const surferRef = useRef<RibbonSurferHandle | null>(null);
 
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -57,11 +59,13 @@ export const ArchitecturalCreed: React.FC = memo(() => {
             end: "bottom 92%",
             scrub: 0.35,
             onUpdate: (self) => {
-              if (tracerDotRef.current) {
-                const pt = pathEl.getPointAtLength(self.progress * len);
-                tracerDotRef.current.setAttribute("cx", pt.x.toFixed(1));
-                tracerDotRef.current.setAttribute("cy", pt.y.toFixed(1));
-              }
+              surferRef.current?.update(
+                self.progress,
+                self.getVelocity(),
+                pathEl,
+                ribbonSvgRef.current,
+                sectionRef.current
+              );
               if (headerRef.current) {
                 const v = Math.max(-2.0, Math.min(2.0, self.getVelocity() * 0.0014));
                 gsap.to(headerRef.current, { skewY: v, duration: 0.35, ease: "power3.out", overwrite: "auto" });
@@ -279,6 +283,7 @@ export const ArchitecturalCreed: React.FC = memo(() => {
         <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#2D0A12]/20 to-transparent pointer-events-none z-10" />
         {/* Full-Height Sweeping 2D Ribbon (Mobile: right-margin track so copy stays 100% readable; Desktop: centered S-curve) */}
         <svg
+          ref={ribbonSvgRef}
           className="block absolute right-[-80px] sm:right-[-40px] lg:right-auto lg:left-1/2 lg:-translate-x-1/2 inset-y-0 h-full w-[220px] sm:w-[320px] lg:w-[640px] pointer-events-none z-0 overflow-visible opacity-90 lg:opacity-100"
           viewBox="0 0 640 1600"
           preserveAspectRatio="none"
@@ -292,16 +297,10 @@ export const ArchitecturalCreed: React.FC = memo(() => {
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <circle
-            ref={tracerDotRef}
-            cx="610"
-            cy="-20"
-            r="14"
-            fill="#F2462E"
-            stroke="#EEE5D4"
-            strokeWidth="4"
-          />
         </svg>
+
+        {/* Two26-Inspired 2D Animated Vector Surfer riding the Creed Ribbon */}
+        <RibbonSurfer ref={surferRef} orientation="vertical" />
 
         <section
           ref={stageRef}

@@ -27,11 +27,10 @@ interface RibbonSurferProps {
 }
 
 /**
- * Interactive Rive-powered hand-drawn surfer that grinds & carves *on* the outer
- * edges of the Forest Green ribbon (never buried inside it), switches sides
- * around the rail on S-curve inflections (ducking behind the z-[5] ribbon),
- * reacts to scroll speed (`speedTuck`), glances toward the cursor (`lookX`),
- * and pops a 360 ollie (`trick`) when clicked.
+ * Interactive Rive-powered hand-drawn surfer that rides *flush on* the Forest Green
+ * ribbon (zero air gap) and visibly orbits around it like a pole/rail as you scroll
+ * (passing in front at z-20 and ducking behind the z-[5] ribbon at z-[4] with subtle
+ * depth scaling).
  */
 export const RibbonSurfer = forwardRef<RibbonSurferHandle, RibbonSurferProps>(
   function RibbonSurfer({ orientation = "vertical", className = "" }, ref) {
@@ -47,8 +46,8 @@ export const RibbonSurfer = forwardRef<RibbonSurferHandle, RibbonSurferProps>(
 
     const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const modeRef = useRef<SurferMode>("idle");
-    const smoothedSideRef = useRef<number>(1);
     const smoothedTuckRef = useRef<number>(0);
+    const smoothedOrbitRef = useRef<number>(0);
     const [mode, setMode] = useState<SurferMode>("idle");
 
     const setSurferMode = (next: SurferMode) => {
@@ -164,32 +163,18 @@ export const RibbonSurfer = forwardRef<RibbonSurferHandle, RibbonSurferProps>(
         const baseX = svgRect.left - containerRect.left + pt.x * scaleX;
         const baseY = svgRect.top - containerRect.top + pt.y * scaleY;
 
-        // Screen-space tangent & curvature
-        const v1x = (pt.x - ptBehind.x) * scaleX;
-        const v1y = (pt.y - ptBehind.y) * scaleY;
-        const v2x = (ptAhead.x - pt.x) * scaleX;
-        const v2y = (ptAhead.y - pt.y) * scaleY;
-
+        // Screen-space tangent & unit normal
         const dx = (ptAhead.x - ptBehind.x) * scaleX;
         const dy = (ptAhead.y - ptBehind.y) * scaleY;
         const len = Math.hypot(dx, dy) || 1;
         const tx = dx / len;
         const ty = dy / len;
 
-        // Unit normal perpendicular to the ribbon
         let nx = -ty;
         let ny = tx;
-        // Keep horizontal ribbon normal pointing upward by default (-Y)
         if (orientation === "horizontal" && ny > 0) {
           nx = -nx;
           ny = -ny;
-        }
-
-        // S-curve rail switching: signed curvature tells us which way the curve bends
-        const cross = v1x * v2y - v1y * v2x;
-        let targetSide = smoothedSideRef.current >= 0 ? 1 : -1;
-        if (Math.abs(cross) > 0.35) {
-          targetSide = cross > 0 ? 1 : -1;
         }
 
         const isAtEnd = progress >= 0.865;
@@ -201,7 +186,6 @@ export const RibbonSurfer = forwardRef<RibbonSurferHandle, RibbonSurferProps>(
             idleTimerRef.current = null;
           }
           setSurferMode("goodbye");
-          targetSide = 1;
         } else if (absVel > 35) {
           setSurferMode("surfing");
           if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
@@ -214,13 +198,31 @@ export const RibbonSurfer = forwardRef<RibbonSurferHandle, RibbonSurferProps>(
           setSurferMode("idle");
         }
 
-        // Smoothly orbit around the ribbon when switching sides
-        smoothedSideRef.current += (targetSide - smoothedSideRef.current) * 0.16;
-        const side = smoothedSideRef.current;
+        // Measure actual rendered half-stroke of the ribbon in CSS pixels
+        const strokeAttr = parseFloat(pathEl.getAttribute("stroke-width") || "26");
+        const renderedHalfStroke = Math.max(
+          5,
+          Math.min(16, strokeAttr * ((scaleX + scaleY) * 0.5) * 0.48)
+        );
 
-        // Duck behind the z-[5] SVG ribbon while crossing the centerline!
-        const crossingBehind = Math.abs(side) < 0.38 && modeRef.current === "surfing";
-        wrapper.style.zIndex = crossingBehind ? "4" : "20";
+        // Smooth deterministic orbit around the ribbon pole as you scroll (1.5 turns)
+        // When idle/goodbye, settle cleanly in front (orbitAngle -> 0 mod 2π)
+        const targetOrbit =
+          modeRef.current === "surfing" ? clamped * Math.PI * 3.0 : 0;
+        smoothedOrbitRef.current +=
+          (targetOrbit - smoothedOrbitRef.current) *
+          (modeRef.current === "surfing" ? 0.35 : 0.14);
+
+        const orbitSin =
+          modeRef.current === "surfing" ? Math.sin(smoothedOrbitRef.current) : 0.65;
+        const orbitCos =
+          modeRef.current === "surfing" ? Math.cos(smoothedOrbitRef.current) : 1;
+
+        // Depth layering: duck behind the z-[5] ribbon on back half of orbit
+        const isBehindRibbon = modeRef.current === "surfing" && orbitCos < -0.08;
+        wrapper.style.zIndex = isBehindRibbon ? "4" : "20";
+        const depthScale =
+          modeRef.current === "surfing" ? 1 + orbitCos * 0.08 : 1;
 
         // Speed-reactive tuck (0 = relaxed, 1 = deep crouch)
         const targetTuck =
@@ -230,17 +232,18 @@ export const RibbonSurfer = forwardRef<RibbonSurferHandle, RibbonSurferProps>(
           speedTuckInputRef.current.value = smoothedTuckRef.current;
         }
 
-        // Perpendicular offset places the surfboard bottom ON the side of the line
-        const railOffset = (orientation === "horizontal" ? 28 : 26) * side;
+        // Zero-gap contact: offset by renderedHalfStroke * orbitSin along normal,
+        // anchored at (-50%, -74%) which is the exact bottom edge of the surfboard/pelvis.
+        const railOffset = renderedHalfStroke * orbitSin;
         const px = baseX + nx * railOffset;
         const py = baseY + ny * railOffset;
 
         let angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
         if (orientation === "vertical") {
-          // On vertical rail, bank subtly into the bend
-          angleDeg = Math.max(-24, Math.min(24, angleDeg * 0.28 + side * 6));
+          // Steeper carving angle on vertical S-curves so the board hugs the line
+          angleDeg = Math.max(-48, Math.min(48, angleDeg * 0.52));
         } else {
-          angleDeg = Math.max(-22, Math.min(22, angleDeg * 0.65));
+          angleDeg = Math.max(-28, Math.min(28, angleDeg * 0.78));
         }
         if (modeRef.current !== "surfing") {
           angleDeg = 0;
@@ -253,7 +256,7 @@ export const RibbonSurfer = forwardRef<RibbonSurferHandle, RibbonSurferProps>(
             ? -1
             : 1;
 
-        wrapper.style.transform = `translate3d(${px}px, ${py}px, 0) translate(-50%, -68%) rotate(${angleDeg.toFixed(1)}deg) scaleX(${flipX})`;
+        wrapper.style.transform = `translate3d(${px}px, ${py}px, 0) translate(-50%, -74%) rotate(${angleDeg.toFixed(1)}deg) scale(${(depthScale * flipX).toFixed(3)}, ${depthScale.toFixed(3)})`;
       },
     }));
 

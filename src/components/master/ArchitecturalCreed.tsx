@@ -97,23 +97,61 @@ export const ArchitecturalCreed: React.FC = memo(() => {
         );
       }
 
-      // 3. Editorial Pillars + Springy Tilted Floating Pills
+      // 3. Editorial Pillars: Hairline Rule Sweep + Masked Line-Up Reveals + Flat Chip Stagger
       const items = gridRef.current?.querySelectorAll(".creed-stream-item");
       items?.forEach((item, idx) => {
         const isEven = idx % 2 === 0;
         const content = item.querySelector(".creed-stream-content");
+        const rule = item.querySelector(".creed-rule");
+        const maskLines = item.querySelectorAll(".creed-mask-line");
         const pills = item.querySelectorAll(".creed-pill");
-        const nodeDot = item.querySelector(".creed-node-dot");
+
+        if (rule) {
+          gsap.fromTo(
+            rule,
+            { scaleX: 0, transformOrigin: "left center" },
+            {
+              scaleX: 1,
+              duration: 0.85,
+              ease: "power3.out",
+              scrollTrigger: {
+                trigger: item,
+                scroller: scrollerEl,
+                start: "top 85%",
+                once: true,
+              },
+            }
+          );
+        }
 
         if (content) {
           gsap.fromTo(
             content,
-            { y: 36, x: isDesktop ? (isEven ? -24 : 24) : 0, opacity: 0 },
+            { y: 24, x: isDesktop ? (isEven ? -16 : 16) : 0, opacity: 0 },
             {
               y: 0,
               x: 0,
               opacity: 1,
-              duration: 0.85,
+              duration: 0.75,
+              ease: "power3.out",
+              scrollTrigger: {
+                trigger: item,
+                scroller: scrollerEl,
+                start: "top 85%",
+                once: true,
+              },
+            }
+          );
+        }
+
+        if (maskLines && maskLines.length > 0) {
+          gsap.fromTo(
+            maskLines,
+            { yPercent: 105 },
+            {
+              yPercent: 0,
+              stagger: 0.08,
+              duration: 0.75,
               ease: "power3.out",
               scrollTrigger: {
                 trigger: item,
@@ -128,38 +166,18 @@ export const ArchitecturalCreed: React.FC = memo(() => {
         if (pills && pills.length > 0) {
           gsap.fromTo(
             pills,
-            { scale: 0.78, y: 18, opacity: 0 },
+            { y: 12, opacity: 0 },
             {
-              scale: 1,
               y: 0,
               opacity: 1,
-              stagger: 0.07,
-              duration: 0.65,
-              delay: 0.12,
-              ease: "back.out(1.6)",
+              stagger: 0.05,
+              duration: 0.5,
+              delay: 0.14,
+              ease: "power2.out",
               scrollTrigger: {
                 trigger: item,
                 scroller: scrollerEl,
                 start: "top 85%",
-                once: true,
-              },
-            }
-          );
-        }
-
-        if (nodeDot) {
-          gsap.fromTo(
-            nodeDot,
-            { scale: 0, opacity: 0 },
-            {
-              scale: 1,
-              opacity: 1,
-              duration: 0.5,
-              ease: "back.out(2)",
-              scrollTrigger: {
-                trigger: item,
-                scroller: scrollerEl,
-                start: "top 75%",
                 once: true,
               },
             }
@@ -287,8 +305,6 @@ export const ArchitecturalCreed: React.FC = memo(() => {
                 {pillars.map((item, idx) => {
                   const Icon = item.icon;
                   const isLeft = idx % 2 === 0;
-                  const pillAngles = ["-rotate-2", "rotate-2", "-rotate-1", "rotate-1"];
-
                   return (
                     <div
                       key={idx}
@@ -296,46 +312,53 @@ export const ArchitecturalCreed: React.FC = memo(() => {
                         isLeft ? "lg:justify-start" : "lg:justify-end"
                       }`}
                     >
-                      {/* Borderless Editorial Pillar Content */}
+                      {/* Borderless Editorial Pillar Content (Swiss Grid Lock) */}
                       <div
                         className={`creed-stream-content group w-full pr-12 sm:pr-16 lg:w-[42%] ${
                           isLeft ? "lg:pr-8 lg:pl-0 text-left" : "lg:pl-8 lg:pr-0 text-left"
                         }`}
                       >
-                        {/* Top Tag + Oversized Tomato Red Numeral */}
-                        <div className="flex items-baseline justify-between gap-4 mb-4">
+                        {/* Hairline Top Rule Sweep */}
+                        <div className="creed-rule w-full h-[1px] bg-[#1D4A35]/20 mb-5" />
+
+                        {/* Top Row: Tomato Red Numeral + Inline Monolinear Badge (Locked to Left Baseline) */}
+                        <div className="flex items-center gap-3.5 mb-4">
                           <span
-                            className="font-helvetica font-bold text-6xl lg:text-7xl leading-none text-[#F2462E] transition-transform duration-500 select-none group-hover:scale-105"
+                            className="font-helvetica font-bold text-5xl sm:text-6xl leading-none text-[#F2462E] select-none"
                           >
                             {item.num}
                           </span>
 
-                          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1D4A35] text-[#EEE5D4]">
-                            <Icon size={13} className="text-[#F2462E]" />
-                            <span className="text-[10px] font-sans font-extrabold uppercase tracking-[0.18em]">
+                          <div className="inline-flex items-center gap-2 h-7 px-3 rounded-md bg-[#1D4A35] text-[#EEE5D4]">
+                            <Icon size={13} className="text-[#F2462E] shrink-0" />
+                            <span className="text-[10px] font-mono font-bold uppercase tracking-[0.16em] leading-none">
                               {item.tag}
                             </span>
                           </div>
                         </div>
 
-                        {/* Title & Role */}
-                        <h4
-                          className="font-sans font-black text-2xl lg:text-3xl text-[#1D4A35] mb-2 leading-tight group-hover:text-[#F2462E] transition-colors"
-                          style={{
-                            WebkitTextStroke: "8px #EEE5D4",
-                            paintOrder: "stroke fill",
-                          }}
-                        >
-                          {item.title}
-                        </h4>
-                        <div
-                          className="text-xs lg:text-[13px] font-mono font-bold text-[#1D4A35]/85 mb-4 tracking-wide"
-                          style={{
-                            WebkitTextStroke: "3px #EEE5D4",
-                            paintOrder: "stroke fill",
-                          }}
-                        >
-                          {item.role}
+                        {/* Masked Line-Up Reveal: Title & Role */}
+                        <div className="overflow-hidden mb-2">
+                          <h4
+                            className="creed-mask-line font-sans font-black text-2xl lg:text-3xl text-[#1D4A35] leading-tight group-hover:text-[#F2462E] transition-colors"
+                            style={{
+                              WebkitTextStroke: "8px #EEE5D4",
+                              paintOrder: "stroke fill",
+                            }}
+                          >
+                            {item.title}
+                          </h4>
+                        </div>
+                        <div className="overflow-hidden mb-4">
+                          <div
+                            className="creed-mask-line text-xs lg:text-[13px] font-mono font-bold text-[#1D4A35]/85 tracking-wide"
+                            style={{
+                              WebkitTextStroke: "3px #EEE5D4",
+                              paintOrder: "stroke fill",
+                            }}
+                          >
+                            {item.role}
+                          </div>
                         </div>
 
                         {/* Narrative */}
@@ -349,26 +372,24 @@ export const ArchitecturalCreed: React.FC = memo(() => {
                           {item.desc}
                         </p>
 
-                        {/* Two26-Inspired Tilted Floating Pills + Status */}
-                        <div className="flex flex-wrap items-center gap-2.5">
+                        {/* Flat Aligned Grid Chips + Left-to-Right Swipe Hover */}
+                        <div className="flex flex-wrap items-center gap-2">
                           {item.chips.map((chip, cIdx) => (
                             <motion.span
                               key={cIdx}
-                              whileHover={{ scale: 1.07, rotate: 0 }}
-                              className={`creed-pill inline-block px-3.5 py-1.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-[#FAF5EB] border border-[#1D4A35]/20 text-[#1D4A35] shadow-[0_6px_16px_rgba(29,74,53,0.10)] cursor-default transition-colors hover:bg-[#1D4A35] hover:text-[#EEE5D4] ${
-                                pillAngles[(idx + cIdx) % pillAngles.length]
-                              }`}
+                              whileHover={{ y: -1 }}
+                              className="creed-pill relative overflow-hidden inline-flex items-center h-7 px-3 rounded-md text-[10px] font-mono font-bold uppercase tracking-[0.14em] bg-[#FAF5EB] border border-[#1D4A35]/20 text-[#1D4A35] cursor-default group/chip"
                             >
-                              {chip}
+                              <span className="absolute inset-0 bg-[#1D4A35] origin-left scale-x-0 group-hover/chip:scale-x-100 transition-transform duration-300 ease-out" />
+                              <span className="relative z-10 group-hover/chip:text-[#EEE5D4] transition-colors duration-200">
+                                {chip}
+                              </span>
                             </motion.span>
                           ))}
-                          <motion.span
-                            whileHover={{ scale: 1.07, rotate: 0 }}
-                            className="creed-pill inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-[#1D4A35] text-[#EEE5D4] rotate-1 cursor-default shadow-[0_6px_16px_rgba(29,74,53,0.20)]"
-                          >
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#F2462E]" />
+                          <span className="creed-pill inline-flex items-center gap-1.5 h-7 px-3 rounded-md text-[10px] font-mono font-bold uppercase tracking-[0.14em] bg-[#1D4A35] text-[#EEE5D4] cursor-default">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#F2462E] animate-pulse" />
                             {item.status}
-                          </motion.span>
+                          </span>
                         </div>
                       </div>
                     </div>

@@ -310,6 +310,44 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
           scrub: 0.35,
         },
       });
+
+      const matrixRule = sectionRef.current.querySelector(".matrix-rule");
+      if (matrixRule) {
+        gsap.fromTo(
+          matrixRule,
+          { scaleX: 0, transformOrigin: "left center" },
+          {
+            scaleX: 1,
+            duration: 0.9,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              scroller: scrollerEl,
+              start: "top 82%",
+              once: true,
+            },
+          }
+        );
+      }
+
+      const matrixMask = sectionRef.current.querySelector(".matrix-mask-line");
+      if (matrixMask) {
+        gsap.fromTo(
+          matrixMask,
+          { yPercent: 105 },
+          {
+            yPercent: 0,
+            duration: 0.85,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              scroller: scrollerEl,
+              start: "top 82%",
+              once: true,
+            },
+          }
+        );
+      }
     }, sectionRef);
 
     return () => ctx.revert();
@@ -376,18 +414,22 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
           {/* LEFT COLUMN: EDITORIAL NARRATIVE & EXPLORE ACTION                       */}
           {/* ----------------------------------------------------------------------- */}
           <div className="lg:col-span-5 flex flex-col items-start">
-            
+            {/* Hairline Rule Sweep */}
+            <div className="matrix-rule w-full h-[1px] bg-[#1D4A35]/20 mb-5" />
+
             {/* Pill Eyebrow matching reference video "* Our Tech Stack" */}
-            <div className="inline-flex items-center gap-2 text-[10px] font-sans font-bold uppercase tracking-[0.24em] text-[#EEE5D4] mb-5 px-3.5 py-1.5 rounded-full border border-[#1D4A35] bg-[#1D4A35] backdrop-blur-md">
+            <div className="inline-flex items-center gap-2 h-7 text-[10px] font-mono font-bold uppercase tracking-[0.20em] text-[#EEE5D4] mb-5 px-3 rounded-md border border-[#1D4A35] bg-[#1D4A35]">
               <span className="text-xs text-[#F2462E]">✱</span>
               <span>OUR TECH STACK</span>
             </div>
 
-            {/* Main Headline matching reference */}
-            <h2 className="oat-knockout-lg font-sans font-black text-3xl xs:text-4xl sm:text-5xl lg:text-6xl text-[#1D4A35] tracking-tight leading-[1.05] mb-5">
-              Key Technologies &amp; <br />
-              <span className="text-[#F2462E]">Platforms</span>
-            </h2>
+            {/* Main Headline with Masked Line-Up Reveal */}
+            <div className="overflow-hidden mb-5">
+              <h2 className="matrix-mask-line oat-knockout-lg font-sans font-black text-3xl xs:text-4xl sm:text-5xl lg:text-6xl text-[#1D4A35] tracking-tight leading-[1.05]">
+                Key Technologies &amp; <br />
+                <span className="text-[#F2462E]">Platforms</span>
+              </h2>
+            </div>
 
             {/* Descriptive Body Narrative matching reference */}
             <p
@@ -400,17 +442,20 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
               We work with leading platforms, modern runtimes, and engineering frameworks that empower digital transformation, accelerate delivery, and drive measurable real-world outcomes.
             </p>
 
-            {/* Action Pill matching reference "Explore Tech Stack" */}
+            {/* Action Pill with Tomato Red Left-to-Right Swipe Hover */}
             <button
               onClick={() => setIsExplorationMode(!isExplorationMode)}
-              className="inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#1D4A35] text-[#EEE5D4] hover:bg-[#F2462E] hover:text-[#FFFDF8] font-sans font-bold text-xs uppercase tracking-wider transition-all duration-300 cursor-pointer shadow-xl hover:scale-105 active:scale-95"
+              className="group/btn relative overflow-hidden inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#1D4A35] text-[#EEE5D4] font-sans font-bold text-xs uppercase tracking-wider transition-transform duration-300 cursor-pointer shadow-xl hover:scale-[1.03] active:scale-95"
             >
-              <span>{isExplorationMode ? "Back to Kinetic Flow" : "Explore Tech Stack"}</span>
-              {isExplorationMode ? (
-                <RotateCcw size={13} className="rotate-180" />
-              ) : (
-                <ArrowRight size={13} />
-              )}
+              <span className="absolute inset-0 bg-[#F2462E] origin-left scale-x-0 group-hover/btn:scale-x-100 transition-transform duration-300 ease-out" />
+              <span className="relative z-10 flex items-center gap-2.5 group-hover/btn:text-[#FFFDF8] transition-colors duration-200">
+                <span>{isExplorationMode ? "Back to Kinetic Flow" : "Explore Tech Stack"}</span>
+                {isExplorationMode ? (
+                  <RotateCcw size={13} className="rotate-180" />
+                ) : (
+                  <ArrowRight size={13} className="group-hover/btn:translate-x-0.5 transition-transform" />
+                )}
+              </span>
             </button>
 
             {/* Active Mode Notice & Lit Logo Preview */}

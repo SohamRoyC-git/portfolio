@@ -6,8 +6,6 @@ import gsap from "gsap";
 interface BubblySpiralTransitionProps {
   /** CSS selector of the incoming section */
   targetSelector: string;
-  /** Unused legacy prop kept optional for call-site compatibility */
-  pinOnOpen?: boolean;
   /** Primary portal fill color (e.g. Forest Green #1D4A35) */
   spiralColor?: string;
   /** Secondary bubbly accent curl color */
@@ -16,14 +14,15 @@ interface BubblySpiralTransitionProps {
   label?: string;
 }
 
-// Shared module-level lock so only one portal transition runs at a time
-let activeTransitionUntil = 0;
-
 /**
- * Silky 60fps Bubbly Page-to-Page Portal Transition.
- *  - Triggers right before `targetSelector` enters the viewport (no peeking red/cream bars).
- *  - Uses a gentle 5-lobe organic contour at 1x canvas scale for zero-jank 60fps compositing.
- *  - Aligns Lenis cleanly to `top: 0` of `targetSelector` while sealed.
+ * 100% Scroll-Linked Bubbly 5-Lobe Portal Transition.
+ *  - Includes a solid `h-[55svh]` bridge spacer in `spiralColor` before `targetSelector`
+ *    so the next section never peeks while the portal closes.
+ *  - Driven purely by `spacer.getBoundingClientRect().top` and `targetEl.getBoundingClientRect().top`:
+ *      1. CLOSE: spacer `top` moves `100vh -> 45vh` (incoming section is still off-screen).
+ *      2. HOLD:  spacer `top <= 45vh` while incoming section `top > 0` (100% sealed).
+ *      3. OPEN:  incoming section `top` moves `0 -> -18vh` (unwinds from center right at the top of the new section).
+ *  - Zero scroll hijacking (`lenis.stop`/`scrollTo`) and zero GSAP `pin-spacer` conflicts.
  */
 export function BubblySpiralTransition({
   targetSelector,
@@ -31,29 +30,27 @@ export function BubblySpiralTransition({
   accentColor = "#F2462E",
   label,
 }: BubblySpiralTransitionProps) {
+  const spacerRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const spacerEl = spacerRef.current;
     const targetEl = document.querySelector(targetSelector) as HTMLElement | null;
     const overlayEl = overlayRef.current;
     const canvas = canvasRef.current;
-    if (!targetEl || !overlayEl || !canvas) return;
+    if (!spacerEl || !targetEl || !overlayEl || !canvas) return;
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
     let width = 0;
     let height = 0;
-    let isAnimating = false;
-    let prevTop = targetEl.getBoundingClientRect().top;
-    let lastScrollTop = 0;
 
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      // 1x backing store for solid-color mask keeps full-viewport destination-out silky 60fps
       canvas.width = width;
       canvas.height = height;
     };
@@ -87,7 +84,7 @@ export function BubblySpiralTransition({
     };
 
     const drawPhase = (phase: "idle" | "close" | "hold" | "open", p: number) => {
-      if (phase === "idle") {
+      if (phase === "idle" || (phase === "close" && p <= 0.008) || (phase === "open" && p >= 0.992)) {
         overlayEl.style.visibility = "hidden";
         if (labelRef.current) labelRef.current.style.opacity = "0";
         return;
@@ -168,142 +165,77 @@ export function BubblySpiralTransition({
 
     const scrollerEl = document.getElementById("app-scroller");
 
-    const playPortal = () => {
-      if (isAnimating) return;
-      const now = performance.now();
-      if (now < activeTransitionUntil) return;
-
-      isAnimating = true;
-      activeTransitionUntil = now + 1350;
-      resize();
-
-      const lenis = (
-        window as unknown as {
-          lenis?: {
-            scrollTo: (t: number, opts?: { immediate?: boolean; force?: boolean }) => void;
-            stop: () => void;
-            start: () => void;
-          };
-        }
-      ).lenis;
-
-      lenis?.stop();
-
-      const state = { t: 0 };
-      const tl = gsap.timeline({
-        onComplete: () => {
-          isAnimating = false;
-          drawPhase("idle", 1);
-          lenis?.start();
-          prevTop = targetEl.getBoundingClientRect().top;
-          lastScrollTop = scrollerEl ? scrollerEl.scrollTop : window.scrollY;
-        },
-      });
-
-      // 1. Silky 60fps bubbly close
-      tl.to(state, {
-        t: 1,
-        duration: 0.52,
-        ease: "power2.inOut",
-        onUpdate: () => drawPhase("close", state.t),
-      });
-
-      // 2. Sealed hold + exact top: 0 alignment via Lenis (force: true works while stopped)
-      tl.call(() => {
-        drawPhase("hold", 1);
-        if (scrollerEl) {
-          const currentTop = targetEl.getBoundingClientRect().top;
-          const dest = scrollerEl.scrollTop + currentTop;
-          if (lenis) {
-            lenis.scrollTo(dest, { immediate: true, force: true });
-          }
-          scrollerEl.scrollTop = dest;
-          scrollerEl.dispatchEvent(new Event("scroll"));
-        }
-      });
-
-      tl.to({}, { duration: 0.08 });
-
-      // 3. Silky 60fps bubbly center-out open
-      tl.set(state, { t: 0 });
-      tl.to(state, {
-        t: 1,
-        duration: 0.62,
-        ease: "power2.out",
-        onUpdate: () => drawPhase("open", state.t),
-      });
-    };
-
-    const checkBoundary = () => {
-      if (!scrollerEl || isAnimating) return;
-      if (scrollerEl.className.includes("overflow-hidden")) {
-        prevTop = targetEl.getBoundingClientRect().top;
-        lastScrollTop = scrollerEl.scrollTop;
+    const evaluate = () => {
+      if (!scrollerEl || scrollerEl.scrollTop < 4 || scrollerEl.className.includes("overflow-hidden")) {
+        drawPhase("idle", 0);
         return;
       }
 
-      const curScrollTop = scrollerEl.scrollTop;
-      const curTop = targetEl.getBoundingClientRect().top;
       const vh = window.innerHeight || 1;
-      const isScrollingDown = curScrollTop > lastScrollTop;
+      const spacerTop = spacerEl.getBoundingClientRect().top;
+      const targetTop = targetEl.getBoundingClientRect().top;
 
-      // For Hero -> Statement, trigger as soon as user scrolls off Hero (before red bar enters)
-      if (targetSelector === "#monument-statement") {
-        if (isScrollingDown && curScrollTop >= 6 && curTop > vh * 0.45 && curTop < vh * 0.995) {
-          playPortal();
-        }
+      if (spacerTop >= vh) {
+        drawPhase("idle", 0);
+      } else if (spacerTop > vh * 0.45) {
+        const p = (vh - spacerTop) / (vh * 0.55);
+        drawPhase("close", Math.min(1, Math.max(0, p)));
+      } else if (targetTop > 0) {
+        drawPhase("hold", 1);
+      } else if (targetTop > -(vh * 0.12)) {
+        const p = (-targetTop) / (vh * 0.12);
+        drawPhase("open", Math.min(1, Math.max(0, p)));
       } else {
-        const triggerY = vh * 1.0;
-        if (
-          isScrollingDown &&
-          curScrollTop > 20 &&
-          prevTop >= triggerY &&
-          curTop < triggerY &&
-          curTop > vh * 0.35
-        ) {
-          playPortal();
-        }
+        drawPhase("idle", 1);
       }
-
-      prevTop = curTop;
-      lastScrollTop = curScrollTop;
     };
 
     resize();
-    drawPhase("idle", 0);
+    evaluate();
 
-    const scrollTarget: EventTarget = scrollerEl || window;
-    scrollTarget.addEventListener("scroll", checkBoundary, { passive: true });
-    window.addEventListener("resize", resize);
+    gsap.ticker.add(evaluate);
+    const onResize = () => {
+      resize();
+      evaluate();
+    };
+    window.addEventListener("resize", onResize);
 
     return () => {
-      scrollTarget.removeEventListener("scroll", checkBoundary);
-      window.removeEventListener("resize", resize);
+      gsap.ticker.remove(evaluate);
+      window.removeEventListener("resize", onResize);
     };
   }, [targetSelector, spiralColor, accentColor]);
 
   return (
-    <div
-      ref={overlayRef}
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-50 overflow-hidden"
-      style={{ visibility: "hidden" }}
-    >
-      <canvas ref={canvasRef} className="block h-full w-full" />
-      {label && (
-        <div
-          ref={labelRef}
-          className="absolute top-1/2 left-1/2 opacity-0 select-none text-center"
-          style={{ transform: "translate(-50%, -50%)" }}
-        >
-          <span
-            className="inline-block rounded-full border border-[#FAF5EB]/25 bg-[#060709]/25 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.28em] text-[#FAF5EB] backdrop-blur-sm"
-            style={{ fontFamily: "var(--font-space-mono), monospace" }}
+    <>
+      <div
+        ref={spacerRef}
+        aria-hidden="true"
+        className="pointer-events-none relative w-full h-[55svh]"
+        style={{ backgroundColor: spiralColor }}
+      />
+      <div
+        ref={overlayRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-50 overflow-hidden"
+        style={{ visibility: "hidden" }}
+      >
+        <canvas ref={canvasRef} className="block h-full w-full" />
+        {label && (
+          <div
+            ref={labelRef}
+            className="absolute top-1/2 left-1/2 opacity-0 select-none text-center"
+            style={{ transform: "translate(-50%, -50%)" }}
           >
-            {label}
-          </span>
-        </div>
-      )}
-    </div>
+            <span
+              className="inline-block rounded-full border border-[#FAF5EB]/25 bg-[#060709]/25 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.28em] text-[#FAF5EB] backdrop-blur-sm"
+              style={{ fontFamily: "var(--font-space-mono), monospace" }}
+            >
+              {label}
+            </span>
+          </div>
+        )}
+      </div>
+    </>
   );
 }

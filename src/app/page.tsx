@@ -354,7 +354,6 @@ export default function Home() {
           {/* Spiral Portal 01: Hero/Statement -> Creed (pinOnOpen keeps Creed at 0px while opening) */}
           <BubblySpiralTransition
             targetSelector="#monument-creed"
-            pinOnOpen={true}
             spiralColor="#1D4A35"
             accentColor="#F2462E"
             label="FOUNDATIONS // 01"
@@ -363,10 +362,9 @@ export default function Home() {
           {/* Movement 02: Educational & Professional Foundations (Creed Monoliths) */}
           <ArchitecturalCreed />
 
-          {/* Spiral Portal 02: Creed -> Selected Commissions (already sticky top-0) */}
+          {/* Spiral Portal 02: Creed -> Selected Commissions */}
           <BubblySpiralTransition
             targetSelector="#monument-exhibition"
-            pinOnOpen={false}
             spiralColor="#1D4A35"
             accentColor="#EEE5D4"
             label="SELECTED WORKS // 02"
@@ -375,10 +373,9 @@ export default function Home() {
           {/* Movement 03: Selected Commissions Showcase (Forge Automotive Split-Screen) */}
           <GrandSpatialDiscs />
 
-          {/* Spiral Portal 03: Commissions -> Tech Stack (pinOnOpen keeps Matrix at 0px while opening) */}
+          {/* Spiral Portal 03: Commissions -> Tech Stack */}
           <BubblySpiralTransition
             targetSelector="#monument-matrix"
-            pinOnOpen={true}
             spiralColor="#1D4A35"
             accentColor="#F2462E"
             label="TECH STACK // 03"
@@ -390,7 +387,6 @@ export default function Home() {
           {/* Spiral Portal 04: Tech Stack -> Terminal */}
           <BubblySpiralTransition
             targetSelector="#monument-terminal"
-            pinOnOpen={true}
             spiralColor="#1D4A35"
             accentColor="#EEE5D4"
             label="INITIATE // 04"

@@ -337,20 +337,19 @@ export default function Home() {
         style={{ WebkitOverflowScrolling: "touch" }}
       >
         <main className="relative z-10">
-          {/* Movement 01: Monumental Hero (Top of Portfolio Website) */}
-          <div id="hero-wrapper" className="relative w-full z-30 md:z-10 overflow-x-clip md:sticky md:top-0 md:h-[100svh] will-change-[transform,opacity]">
-            <MonumentalHero onExplore={() => handleNavigate("monument-statement")} onConnect={() => handleNavigate("monument-terminal")} />
+          {/* Movement 01: Hero + Kinetic Statement grouped so Hero unsticks cleanly before Creed */}
+          <div className="relative">
+            <div id="hero-wrapper" className="relative w-full z-30 md:z-10 overflow-x-clip md:sticky md:top-0 md:h-[100svh] will-change-[transform,opacity]">
+              <MonumentalHero onExplore={() => handleNavigate("monument-statement")} onConnect={() => handleNavigate("monument-terminal")} />
+            </div>
+            <KineticStatement />
           </div>
-
-          {/* Movement 01: Kinetic Pinned Statement (Quote) */}
-          <KineticStatement />
 
           {/* Spiral Portal 01: Hero/Statement -> Creed */}
           <BubblySpiralTransition
+            targetSelector="#monument-creed"
             spiralColor="#1D4A35"
             accentColor="#F2462E"
-            fromBg="#18040A"
-            toBg="#EEE5D4"
             label="FOUNDATIONS // 01"
           />
 
@@ -359,10 +358,9 @@ export default function Home() {
 
           {/* Spiral Portal 02: Creed -> Selected Commissions */}
           <BubblySpiralTransition
+            targetSelector="#monument-exhibition"
             spiralColor="#1D4A35"
             accentColor="#EEE5D4"
-            fromBg="#EEE5D4"
-            toBg="#2D0A12"
             label="SELECTED WORKS // 02"
           />
 
@@ -371,10 +369,9 @@ export default function Home() {
 
           {/* Spiral Portal 03: Commissions -> Tech Stack */}
           <BubblySpiralTransition
+            targetSelector="#monument-matrix"
             spiralColor="#1D4A35"
             accentColor="#F2462E"
-            fromBg="#2D0A12"
-            toBg="#EEE5D4"
             label="TECH STACK // 03"
           />
 
@@ -383,10 +380,9 @@ export default function Home() {
 
           {/* Spiral Portal 04: Tech Stack -> Terminal */}
           <BubblySpiralTransition
+            targetSelector="#monument-terminal"
             spiralColor="#1D4A35"
             accentColor="#EEE5D4"
-            fromBg="#EEE5D4"
-            toBg="#120408"
             label="INITIATE // 04"
           />
 

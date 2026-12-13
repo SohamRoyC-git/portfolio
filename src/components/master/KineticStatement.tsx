@@ -121,7 +121,7 @@ export const KineticStatement: React.FC = memo(() => {
         );
       }
 
-      // Monumental Statement unmasks line-by-line (ZERO blur, immediate crispness)
+      // Monumental Statement unmasks line-by-line immediately when pinned
       if (statementLines && statementLines.length > 0) {
         tl.fromTo(
           statementLines,
@@ -130,10 +130,10 @@ export const KineticStatement: React.FC = memo(() => {
             yPercent: 0,
             opacity: 1,
             stagger: 0.08,
-            duration: 0.35,
+            duration: 0.45,
             ease: "power3.out",
           },
-          0.45
+          0.0
         );
       }
 
@@ -142,8 +142,8 @@ export const KineticStatement: React.FC = memo(() => {
         tl.fromTo(
           attributionRef.current,
           { opacity: 0, y: 10 },
-          { opacity: 1, y: 0, duration: 0.20, ease: "power2.out" },
-          0.65
+          { opacity: 1, y: 0, duration: 0.25, ease: "power2.out" },
+          0.25
         );
       }
 

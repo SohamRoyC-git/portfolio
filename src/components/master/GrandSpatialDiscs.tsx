@@ -290,7 +290,7 @@ export const GrandSpatialDiscs: React.FC = memo(() => {
         scrollTrigger: {
           trigger: sectionRef.current,
           start: "top top",
-          end: "bottom bottom",
+          end: "bottom 140%",
           scrub: isDesktop ? 0.6 : 0.5,
           onUpdate: (self) => {
             const p = self.progress;

@@ -7,9 +7,11 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 gsap.registerPlugin(ScrollTrigger);
 
 interface BubblySpiralTransitionProps {
-  /** CSS selector of the incoming section whose top-edge entry drives this transition */
+  /** CSS selector of the incoming section */
   targetSelector: string;
-  /** Primary spiral fill color (e.g. Forest Green #1D4A35) */
+  /** Pin the incoming section at top: 0 while the portal opens (true for normal flow sections, false for already-sticky sections) */
+  pinOnOpen?: boolean;
+  /** Primary portal fill color (e.g. Forest Green #1D4A35) */
   spiralColor?: string;
   /** Secondary bubbly accent curl color */
   accentColor?: string;
@@ -18,14 +20,14 @@ interface BubblySpiralTransitionProps {
 }
 
 /**
- * Scroll-scrubbed bubbly 2D spiral portal transition.
- * Range: `start: "top 100%"`, `end: "top -35%"` (135vh total):
- *  - 0.00 -> 0.26: Bubbly 7-lobe spiral coils inward to seal the viewport before the incoming section enters the center.
- *  - 0.26 -> 0.74: Viewport stays 100% sealed while the incoming section scrolls cleanly to top <= 0.
- *  - 0.74 -> 1.00: Bubbly 7-lobe spiral unwinds outward from the center, revealing ONLY the new section.
+ * 3-Phase Scroll-Scrubbed Bubbly Portal Transition:
+ *  1. CLOSE (`top 135%` -> `top 100%`): Closes inward over the outgoing section BEFORE the incoming section enters the viewport.
+ *  2. HOLD (`top 100%` -> `top 0%`): Viewport stays 100% sealed while the incoming section scrolls unseen to `top: 0`.
+ *  3. OPEN (`top 0%` -> `+=35%`): Incoming section is pinned/held at `top: 0` while the bubbly portal unwinds outward from the center.
  */
 export function BubblySpiralTransition({
   targetSelector,
+  pinOnOpen = false,
   spiralColor = "#1D4A35",
   accentColor = "#F2462E",
   label,
@@ -33,10 +35,13 @@ export function BubblySpiralTransition({
   const overlayRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
-  const progressRef = useRef(0);
+  const stateRef = useRef<{ phase: "idle" | "close" | "hold" | "open"; p: number }>({
+    phase: "idle",
+    p: 0,
+  });
 
   useEffect(() => {
-    const targetEl = document.querySelector(targetSelector);
+    const targetEl = document.querySelector(targetSelector) as HTMLElement | null;
     const overlayEl = overlayRef.current;
     const canvas = canvasRef.current;
     if (!targetEl || !overlayEl || !canvas) return;
@@ -84,12 +89,12 @@ export function BubblySpiralTransition({
       ctx.fill();
     };
 
-    const render = (rawP: number) => {
-      if (rawP <= 0.01 || rawP >= 0.99) {
+    const render = () => {
+      const { phase, p } = stateRef.current;
+
+      if (phase === "idle" || (phase === "close" && p <= 0.01) || (phase === "open" && p >= 0.99)) {
         overlayEl.style.visibility = "hidden";
-        if (labelRef.current) {
-          labelRef.current.style.opacity = "0";
-        }
+        if (labelRef.current) labelRef.current.style.opacity = "0";
         return;
       }
 
@@ -101,11 +106,8 @@ export function BubblySpiralTransition({
       const cy = height * 0.5;
       const maxR = Math.hypot(cx, cy) * 1.18;
 
-      if (rawP < 0.26) {
-        // PHASE 1: Bubbly spiral closes inward from outer perimeter
-        const t = Math.min(1, Math.max(0, (rawP - 0.01) / 0.25));
-        const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-
+      if (phase === "close") {
+        const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
         ctx.fillStyle = spiralColor;
         ctx.fillRect(0, 0, width, height);
 
@@ -128,15 +130,20 @@ export function BubblySpiralTransition({
         ctx.globalCompositeOperation = "destination-out";
         drawBubblyRing(cx, cy, holeR, spin, wobble, 7, "#000");
         ctx.globalCompositeOperation = "source-over";
-      } else if (rawP <= 0.74) {
-        // PHASE 2: Screen stays 100% sealed while incoming section reaches top <= 0
+
+        if (labelRef.current) {
+          const a = Math.max(0, (p - 0.7) / 0.3);
+          labelRef.current.style.opacity = a.toFixed(3);
+        }
+      } else if (phase === "hold") {
         ctx.fillStyle = spiralColor;
         ctx.fillRect(0, 0, width, height);
-      } else {
-        // PHASE 3: Bubbly spiral unwinds outward from center to reveal ONLY new section
-        const t = Math.min(1, Math.max(0, (rawP - 0.74) / 0.25));
-        const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-
+        if (labelRef.current) {
+          labelRef.current.style.opacity = "1";
+          labelRef.current.style.transform = "translate(-50%, -50%) scale(1)";
+        }
+      } else if (phase === "open") {
+        const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
         ctx.fillStyle = spiralColor;
         ctx.fillRect(0, 0, width, height);
 
@@ -159,43 +166,106 @@ export function BubblySpiralTransition({
         ctx.globalCompositeOperation = "destination-out";
         drawBubblyRing(cx, cy, openR, spin, wobble, 7, "#000");
         ctx.globalCompositeOperation = "source-over";
-      }
 
-      if (labelRef.current) {
-        const distFromMid = Math.abs(rawP - 0.5);
-        const labelAlpha = Math.max(0, 1 - distFromMid / 0.16);
-        labelRef.current.style.opacity = labelAlpha.toFixed(3);
-        labelRef.current.style.transform = `translate(-50%, -50%) scale(${(0.92 + 0.08 * labelAlpha).toFixed(3)})`;
+        if (labelRef.current) {
+          const a = Math.max(0, 1 - p / 0.3);
+          labelRef.current.style.opacity = a.toFixed(3);
+        }
       }
     };
 
     resize();
-    render(0);
+    render();
 
     const scrollerEl = document.getElementById("app-scroller") || window;
-    const st = ScrollTrigger.create({
+
+    // Phase 1: Close BEFORE targetEl enters the viewport
+    const closeST = ScrollTrigger.create({
+      trigger: targetEl,
+      scroller: scrollerEl,
+      start: "top 135%",
+      end: "top 100%",
+      scrub: 0.35,
+      onUpdate: (self) => {
+        if (self.progress > 0 && self.progress < 1) {
+          stateRef.current = { phase: "close", p: self.progress };
+          render();
+        } else if (self.progress <= 0) {
+          stateRef.current = { phase: "idle", p: 0 };
+          render();
+        }
+      },
+      onLeave: () => {
+        stateRef.current = { phase: "hold", p: 1 };
+        render();
+      },
+      onEnterBack: () => {
+        stateRef.current = { phase: "close", p: 1 };
+        render();
+      },
+      onLeaveBack: () => {
+        stateRef.current = { phase: "idle", p: 0 };
+        render();
+      },
+    });
+
+    // Phase 2: Hold 100% sealed while targetEl travels from bottom to top: 0
+    const holdST = ScrollTrigger.create({
       trigger: targetEl,
       scroller: scrollerEl,
       start: "top 100%",
-      end: "top -35%",
-      scrub: 0.45,
+      end: "top top",
+      onEnter: () => {
+        stateRef.current = { phase: "hold", p: 1 };
+        render();
+      },
+      onEnterBack: () => {
+        stateRef.current = { phase: "hold", p: 1 };
+        render();
+      },
+    });
+
+    // Phase 3: Open from center while targetEl is at top: 0
+    const openST = ScrollTrigger.create({
+      trigger: targetEl,
+      scroller: scrollerEl,
+      start: "top top",
+      end: "+=35%",
+      pin: pinOnOpen,
+      pinSpacing: pinOnOpen,
+      scrub: 0.35,
       onUpdate: (self) => {
-        progressRef.current = self.progress;
-        render(self.progress);
+        if (self.progress > 0 && self.progress < 1) {
+          stateRef.current = { phase: "open", p: self.progress };
+          render();
+        } else if (self.progress >= 1) {
+          stateRef.current = { phase: "idle", p: 1 };
+          render();
+        }
+      },
+      onLeave: () => {
+        stateRef.current = { phase: "idle", p: 1 };
+        render();
+      },
+      onLeaveBack: () => {
+        stateRef.current = { phase: "hold", p: 1 };
+        render();
       },
     });
 
     const handleResize = () => {
       resize();
-      render(progressRef.current);
+      render();
     };
     window.addEventListener("resize", handleResize);
 
     return () => {
       window.removeEventListener("resize", handleResize);
-      st.kill();
+      closeST.kill();
+      holdST.kill();
+      openST.kill();
     };
-  }, [targetSelector, spiralColor, accentColor]);
+  }, [targetSelector, pinOnOpen, spiralColor, accentColor]);
 
   return (
     <div

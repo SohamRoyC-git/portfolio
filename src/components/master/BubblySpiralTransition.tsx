@@ -2,14 +2,11 @@
 
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-
-gsap.registerPlugin(ScrollTrigger);
 
 interface BubblySpiralTransitionProps {
   /** CSS selector of the incoming section */
   targetSelector: string;
-  /** Pin the incoming section at top: 0 while the portal opens (true for normal flow sections, false for already-sticky sections) */
+  /** Unused legacy prop kept optional for call-site compatibility */
   pinOnOpen?: boolean;
   /** Primary portal fill color (e.g. Forest Green #1D4A35) */
   spiralColor?: string;
@@ -19,14 +16,18 @@ interface BubblySpiralTransitionProps {
   label?: string;
 }
 
+// Shared module-level lock so only one portal transition runs at a time
+let activeTransitionUntil = 0;
+
 /**
- * Stateless, scroll-position-driven 3-phase Bubbly Portal Transition.
- * Computing phase directly from `targetEl.getBoundingClientRect().top` prevents
- * any ScrollTrigger callback race from leaving an overlay stuck at scrollTop=0.
+ * 60fps Choreographed Bubbly 7-Lobe Page-to-Page Portal Transition.
+ * Triggers when scrolling down to the boundary of `targetSelector`:
+ *  1. 0.00s -> 0.46s: Smooth 60fps bubbly 7-lobe close over the outgoing section.
+ *  2. 0.46s -> 0.54s: Screen stays 100% sealed while scrollTop aligns cleanly to `targetSelector` top: 0.
+ *  3. 0.54s -> 1.08s: Smooth 60fps bubbly 7-lobe center-out open revealing the full new section from 0px.
  */
 export function BubblySpiralTransition({
   targetSelector,
-  pinOnOpen = false,
   spiralColor = "#1D4A35",
   accentColor = "#F2462E",
   label,
@@ -47,9 +48,9 @@ export function BubblySpiralTransition({
     let width = 0;
     let height = 0;
     let dpr = 1;
-    let pinOpenProgress = 0;
-    let isPinActive = false;
-    let hasPassedPin = false;
+    let isAnimating = false;
+    let prevTop = targetEl.getBoundingClientRect().top;
+    let lastScrollTop = 0;
 
     const resize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -88,7 +89,7 @@ export function BubblySpiralTransition({
     };
 
     const drawPhase = (phase: "idle" | "close" | "hold" | "open", p: number) => {
-      if (phase === "idle" || (phase === "close" && p <= 0.01) || (phase === "open" && p >= 0.99)) {
+      if (phase === "idle") {
         overlayEl.style.visibility = "hidden";
         if (labelRef.current) labelRef.current.style.opacity = "0";
         return;
@@ -128,7 +129,7 @@ export function BubblySpiralTransition({
         ctx.globalCompositeOperation = "source-over";
 
         if (labelRef.current) {
-          const a = Math.max(0, (p - 0.7) / 0.3);
+          const a = Math.max(0, (p - 0.65) / 0.35);
           labelRef.current.style.opacity = a.toFixed(3);
         }
       } else if (phase === "hold") {
@@ -172,93 +173,113 @@ export function BubblySpiralTransition({
 
     const scrollerEl = document.getElementById("app-scroller");
 
-    const evaluate = () => {
-      // While preloader / 3D globe locks #app-scroller or at the very top of Hero, never show any portal
-      if (!scrollerEl || scrollerEl.scrollTop < 8 || scrollerEl.className.includes("overflow-hidden")) {
-        drawPhase("idle", 0);
+    const playPortal = () => {
+      if (isAnimating) return;
+      const now = performance.now();
+      if (now < activeTransitionUntil) return;
+
+      isAnimating = true;
+      activeTransitionUntil = now + 1250;
+      resize();
+
+      const lenis = (
+        window as unknown as {
+          lenis?: {
+            scrollTo: (t: number, opts?: { immediate?: boolean }) => void;
+            stop: () => void;
+            start: () => void;
+          };
+        }
+      ).lenis;
+
+      lenis?.stop();
+
+      const state = { t: 0 };
+      const tl = gsap.timeline({
+        onComplete: () => {
+          isAnimating = false;
+          drawPhase("idle", 1);
+          lenis?.start();
+          prevTop = targetEl.getBoundingClientRect().top;
+          lastScrollTop = scrollerEl ? scrollerEl.scrollTop : window.scrollY;
+        },
+      });
+
+      // 1. Silky 60fps close
+      tl.to(state, {
+        t: 1,
+        duration: 0.45,
+        ease: "power2.inOut",
+        onUpdate: () => drawPhase("close", state.t),
+      });
+
+      // 2. Sealed hold + instant clean alignment to top: 0 of targetEl via Lenis
+      tl.call(() => {
+        drawPhase("hold", 1);
+        if (scrollerEl) {
+          const currentTop = targetEl.getBoundingClientRect().top;
+          const dest = scrollerEl.scrollTop + currentTop + 2;
+          if (lenis) {
+            lenis.scrollTo(dest, { immediate: true });
+          } else {
+            scrollerEl.scrollTop = dest;
+          }
+          scrollerEl.dispatchEvent(new Event("scroll"));
+        }
+      });
+
+      tl.to({}, { duration: 0.09 });
+
+      // 3. Silky 60fps center-out open
+      tl.set(state, { t: 0 });
+      tl.to(state, {
+        t: 1,
+        duration: 0.52,
+        ease: "power2.out",
+        onUpdate: () => drawPhase("open", state.t),
+      });
+    };
+
+    const checkBoundary = () => {
+      if (!scrollerEl || isAnimating) return;
+      if (scrollerEl.className.includes("overflow-hidden")) {
+        prevTop = targetEl.getBoundingClientRect().top;
+        lastScrollTop = scrollerEl.scrollTop;
         return;
       }
 
+      const curScrollTop = scrollerEl.scrollTop;
+      const curTop = targetEl.getBoundingClientRect().top;
       const vh = window.innerHeight || 1;
-      const top = targetEl.getBoundingClientRect().top;
+      const triggerY = vh * 0.96;
 
-      if (pinOnOpen) {
-        if (isPinActive) {
-          drawPhase("open", pinOpenProgress);
-          return;
-        }
-        if (hasPassedPin || top < -4) {
-          drawPhase("idle", 1);
-          return;
-        }
+      // Trigger ONLY when scrolling forward across the section boundary
+      if (
+        curScrollTop > lastScrollTop &&
+        curScrollTop > 16 &&
+        prevTop >= triggerY &&
+        curTop < triggerY &&
+        curTop > vh * 0.35
+      ) {
+        playPortal();
       }
 
-      if (top >= vh * 0.96) {
-        drawPhase("idle", 0);
-      } else if (top > vh * 0.68) {
-        const p = (vh * 0.96 - top) / (vh * 0.28);
-        drawPhase("close", Math.min(1, Math.max(0, p)));
-      } else if (top > 2) {
-        drawPhase("hold", 1);
-      } else if (!pinOnOpen && top > -(vh * 0.35)) {
-        const p = (-top) / (vh * 0.35);
-        drawPhase("open", Math.min(1, Math.max(0, p)));
-      } else {
-        drawPhase("idle", 1);
-      }
+      prevTop = curTop;
+      lastScrollTop = curScrollTop;
     };
 
     resize();
-    evaluate();
-
-    let openST: ScrollTrigger | null = null;
-    if (pinOnOpen) {
-      openST = ScrollTrigger.create({
-        trigger: targetEl,
-        scroller: scrollerEl || window,
-        start: "top top",
-        end: "+=35%",
-        pin: true,
-        pinSpacing: true,
-        scrub: 0.35,
-        onUpdate: (self) => {
-          pinOpenProgress = self.progress;
-          isPinActive = self.isActive;
-          hasPassedPin = self.progress >= 0.99;
-          evaluate();
-        },
-        onToggle: (self) => {
-          isPinActive = self.isActive;
-          if (!self.isActive && self.progress >= 0.99) {
-            hasPassedPin = true;
-          } else if (!self.isActive && self.progress <= 0.01) {
-            hasPassedPin = false;
-          }
-          evaluate();
-        },
-      });
-    }
+    drawPhase("idle", 0);
 
     const scrollTarget: EventTarget = scrollerEl || window;
-    const onScroll = () => evaluate();
-    const onResize = () => {
-      resize();
-      evaluate();
-    };
-
-    scrollTarget.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onResize);
-
-    // Also evaluate via GSAP ticker when Lenis updates scrollTop smoothly
-    gsap.ticker.add(onScroll);
+    scrollTarget.addEventListener("scroll", checkBoundary, { passive: true });
+    window.addEventListener("resize", resize);
 
     return () => {
-      gsap.ticker.remove(onScroll);
-      scrollTarget.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onResize);
-      openST?.kill();
+      scrollTarget.removeEventListener("scroll", checkBoundary);
+      window.removeEventListener("resize", resize);
     };
-  }, [targetSelector, pinOnOpen, spiralColor, accentColor]);
+  }, [targetSelector, spiralColor, accentColor]);
 
   return (
     <div

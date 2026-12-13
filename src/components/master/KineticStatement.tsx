@@ -121,29 +121,25 @@ export const KineticStatement: React.FC = memo(() => {
         );
       }
 
-      // Monumental Statement unmasks line-by-line immediately when pinned
+      // Monumental Statement is immediately crisp when portal opens (no blank screen)
       if (statementLines && statementLines.length > 0) {
-        tl.fromTo(
-          statementLines,
-          { yPercent: 100, opacity: 0 },
-          {
-            yPercent: 0,
-            opacity: 1,
-            stagger: 0.08,
-            duration: 0.45,
-            ease: "power3.out",
-          },
-          0.0
-        );
+        gsap.set(statementLines, { yPercent: 0, opacity: 1 });
       }
-
-      // Attribution tag unmasks
       if (attributionRef.current) {
+        gsap.set(attributionRef.current, { opacity: 1, y: 0 });
+      }
+      if (metaBarRef.current) {
+        gsap.set(metaBarRef.current, { opacity: 1, y: 0 });
+      }
+      if (dividerTopRef.current && dividerBottomRef.current) {
+        gsap.set([dividerTopRef.current, dividerBottomRef.current], { scaleX: 1 });
+      }
+      if (containerRef.current) {
         tl.fromTo(
-          attributionRef.current,
-          { opacity: 0, y: 10 },
-          { opacity: 1, y: 0, duration: 0.25, ease: "power2.out" },
-          0.25
+          containerRef.current,
+          { scale: 0.97 },
+          { scale: 1.02, ease: "none", duration: 1 },
+          0
         );
       }
 

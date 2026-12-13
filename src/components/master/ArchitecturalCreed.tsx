@@ -5,7 +5,6 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/dist/ScrollTrigger";
 import { motion } from "framer-motion";
 import { GraduationCap, Trophy, Cpu, Award } from "lucide-react";
-import { RibbonSurfer, RibbonSurferHandle } from "./RibbonSurfer";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -29,7 +28,7 @@ export const ArchitecturalCreed: React.FC = memo(() => {
   const gridRef = useRef<HTMLDivElement | null>(null);
   const ribbonSvgRef = useRef<SVGSVGElement | null>(null);
   const ribbonPathRef = useRef<SVGPathElement | null>(null);
-  const surferRef = useRef<RibbonSurferHandle | null>(null);
+  const textPathRef = useRef<SVGTextPathElement | null>(null);
 
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -59,13 +58,10 @@ export const ArchitecturalCreed: React.FC = memo(() => {
             end: "bottom 92%",
             scrub: 0.35,
             onUpdate: (self) => {
-              surferRef.current?.update(
-                self.progress,
-                self.getVelocity(),
-                pathEl,
-                ribbonSvgRef.current,
-                sectionRef.current
-              );
+              if (textPathRef.current) {
+                const offsetPct = (6 + self.progress * 48).toFixed(2);
+                textPathRef.current.setAttribute("startOffset", `${offsetPct}%`);
+              }
               if (headerRef.current) {
                 const v = Math.max(-2.0, Math.min(2.0, self.getVelocity() * 0.0014));
                 gsap.to(headerRef.current, { skewY: v, duration: 0.35, ease: "power3.out", overwrite: "auto" });
@@ -281,26 +277,36 @@ export const ArchitecturalCreed: React.FC = memo(() => {
         {/* Fluid Top & Bottom Color-Bridge Gradients (Lusion-style seamless transitions) */}
         <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#060709]/20 to-transparent pointer-events-none z-10" />
         <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#2D0A12]/20 to-transparent pointer-events-none z-10" />
-        {/* Full-Height Sweeping 2D Ribbon (Mobile: right-margin track so copy stays 100% readable; Desktop: centered S-curve) */}
+        {/* Full-Height Two26-Inspired Sweeping Cursive Loop Ribbon with Text-on-Path */}
         <svg
           ref={ribbonSvgRef}
-          className="block absolute right-[-80px] sm:right-[-40px] lg:right-auto lg:left-1/2 lg:-translate-x-1/2 inset-y-0 h-full w-[220px] sm:w-[320px] lg:w-[640px] pointer-events-none z-[5] overflow-visible opacity-90 lg:opacity-100"
-          viewBox="0 0 640 1600"
+          className="block absolute right-[-90px] sm:right-[-40px] lg:right-auto lg:left-1/2 lg:-translate-x-1/2 inset-y-0 h-full w-[260px] sm:w-[380px] lg:w-[820px] pointer-events-none z-[5] overflow-visible opacity-90 lg:opacity-100"
+          viewBox="0 0 820 1600"
           preserveAspectRatio="none"
           fill="none"
         >
           <path
+            id="creed-ribbon-path"
             ref={ribbonPathRef}
-            d="M 610 -20 C 630 160, 560 330, 320 500 C 120 650, 120 860, 320 1010 C 520 1160, 480 1380, 320 1620"
+            d="M 760 -30 C 780 180, 560 280, 390 360 C 160 460, 120 260, 320 250 C 560 238, 660 540, 260 720 C 40 820, 60 1050, 410 1120 C 680 1174, 710 960, 510 970 C 310 980, 240 1320, 440 1630"
             stroke="#1D4A35"
-            strokeWidth="26"
+            strokeWidth="34"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
+          <text
+            fill="#FAF5EB"
+            fontSize="13"
+            fontWeight="700"
+            letterSpacing="3.5"
+            style={{ fontFamily: "var(--font-space-mono), monospace" }}
+            dy="4.5"
+          >
+            <textPath ref={textPathRef} href="#creed-ribbon-path" startOffset="6%">
+              ENGINEERED TO ENDURE  •  BUILT FOR SCALE  •  DESIGNED WITH INTENT  •  CRAFTED IN CODE  •
+            </textPath>
+          </text>
         </svg>
-
-        {/* Two26-Inspired 2D Animated Vector Surfer riding the Creed Ribbon */}
-        <RibbonSurfer ref={surferRef} orientation="vertical" />
 
         <section
           ref={stageRef}

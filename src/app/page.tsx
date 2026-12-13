@@ -17,6 +17,7 @@ import { TerminalFinale } from "@/components/master/TerminalFinale";
 import { SiteFooter } from "@/components/master/SiteFooter";
 import { TerraceBreezePreloader } from "@/components/master/TerraceBreezePreloader";
 import { Studio3DWorkspace } from "@/components/master/Studio3DWorkspace";
+import { BubblySpiralTransition } from "@/components/master/BubblySpiralTransition";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -344,14 +345,42 @@ export default function Home() {
           {/* Movement 01: Kinetic Pinned Statement (Quote) */}
           <KineticStatement />
 
+          {/* Spiral Portal 01: Hero/Statement -> Creed */}
+          <BubblySpiralTransition
+            spiralColor="#1D4A35"
+            accentColor="#F2462E"
+            label="FOUNDATIONS // 01"
+          />
+
           {/* Movement 02: Educational & Professional Foundations (Creed Monoliths) */}
           <ArchitecturalCreed />
+
+          {/* Spiral Portal 02: Creed -> Selected Commissions */}
+          <BubblySpiralTransition
+            spiralColor="#1D4A35"
+            accentColor="#EEE5D4"
+            label="SELECTED WORKS // 02"
+          />
 
           {/* Movement 03: Selected Commissions Showcase (Forge Automotive Split-Screen) */}
           <GrandSpatialDiscs />
 
+          {/* Spiral Portal 03: Commissions -> Tech Stack */}
+          <BubblySpiralTransition
+            spiralColor="#1D4A35"
+            accentColor="#F2462E"
+            label="TECH STACK // 03"
+          />
+
           {/* Movement 03: Architectural Bento Matrix & Live Code */}
           <ArchitecturalMatrix />
+
+          {/* Spiral Portal 04: Tech Stack -> Terminal */}
+          <BubblySpiralTransition
+            spiralColor="#1D4A35"
+            accentColor="#EEE5D4"
+            label="INITIATE // 04"
+          />
 
           {/* Movement 04: The Initiation Terminal */}
           <TerminalFinale />

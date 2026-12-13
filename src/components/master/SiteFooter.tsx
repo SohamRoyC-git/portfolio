@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { ArrowUpRight, ArrowUp, Compass, Sparkles, ExternalLink } from "lucide-react";
+import { Magnetic } from "./Magnetic";
 
 interface SiteFooterProps {
   onNavigate?: (id: string) => void;
@@ -115,25 +116,29 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ onNavigate }) => {
 
             {/* Quick Action Badges */}
             <div className="flex flex-wrap items-center gap-3">
-              <a
-                href="/cv.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/25 bg-white/5 hover:bg-white hover:text-black font-sans font-bold text-xs uppercase tracking-wider text-white transition-all duration-200 cursor-pointer shadow-sm hover:scale-105"
-              >
-                <span>Curriculum Vitae</span>
-                <ArrowUpRight size={13} />
-              </a>
+              <Magnetic>
+                <a
+                  href="/cv.pdf"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/25 bg-white/5 hover:bg-white hover:text-black font-sans font-bold text-xs uppercase tracking-wider text-white transition-all duration-200 cursor-pointer shadow-sm hover:scale-105"
+                >
+                  <span>Curriculum Vitae</span>
+                  <ArrowUpRight size={13} />
+                </a>
+              </Magnetic>
 
-              <a
-                href="https://www.linkedin.com/in/soham-roychoudhury-a3537a364/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/25 bg-white/5 hover:bg-[#FF8C38] hover:border-[#FF8C38] font-sans font-bold text-xs uppercase tracking-wider text-white transition-all duration-200 cursor-pointer shadow-sm hover:scale-105"
-              >
-                <LinkedinIcon size={13} />
-                <span>LinkedIn</span>
-              </a>
+              <Magnetic>
+                <a
+                  href="https://www.linkedin.com/in/soham-roychoudhury-a3537a364/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/25 bg-white/5 hover:bg-[#FF8C38] hover:border-[#FF8C38] font-sans font-bold text-xs uppercase tracking-wider text-white transition-all duration-200 cursor-pointer shadow-sm hover:scale-105"
+                >
+                  <LinkedinIcon size={13} />
+                  <span>LinkedIn</span>
+                </a>
+              </Magnetic>
             </div>
           </div>
 
@@ -157,8 +162,9 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ onNavigate }) => {
                       <span className="font-mono text-[10px] text-[#FF8C38]/70 group-hover:text-[#FF8C38]">
                         {link.num}
                       </span>
-                      <span className="font-bold group-hover:translate-x-1 transition-transform">
+                      <span className="relative font-bold group-hover:translate-x-1 transition-transform">
                         {link.label}
+                        <span className="absolute left-0 -bottom-0.5 w-full h-[1px] bg-[#FF8C38] origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300 ease-out" />
                       </span>
                     </button>
                   </li>

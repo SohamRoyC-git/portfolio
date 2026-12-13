@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowUpRight, X, Mail, Compass, ExternalLink } from "lucide-react";
+import { Magnetic } from "./Magnetic";
 
 interface MasterNavProps {
   onNavigate: (id: string) => void;
@@ -133,32 +134,36 @@ export const MasterNav: React.FC<MasterNavProps> = ({ onNavigate, activeId }) =>
             </a>
           </div>
 
-          {/* TOP RIGHT: Pure Transparent Connect Action + Forge-Style NAVIGATE */}
+          {/* TOP RIGHT: Magnetic Connect Action + Forge-Style NAVIGATE */}
           <div className="flex items-center gap-2.5 sm:gap-3.5">
             {/* Connect Action Button */}
-            <button
-              onClick={() => onNavigate("monument-terminal")}
-              className={`hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-sans font-bold text-[10px] sm:text-[11px] uppercase tracking-wider text-white border ${pillSurfaceClass} hover:bg-white hover:text-[#0A0C10] transition-all backdrop-blur-sm cursor-pointer shadow-sm hover:scale-105 active:scale-95`}
-            >
-              <span>CONNECT</span>
-              <ArrowUpRight size={12} />
-            </button>
+            <Magnetic strength={0.2}>
+              <button
+                onClick={() => onNavigate("monument-terminal")}
+                className={`hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-sans font-bold text-[10px] sm:text-[11px] uppercase tracking-wider text-white border ${pillSurfaceClass} hover:bg-white hover:text-[#0A0C10] transition-all backdrop-blur-sm cursor-pointer shadow-sm hover:scale-105 active:scale-95`}
+              >
+                <span>CONNECT</span>
+                <ArrowUpRight size={12} />
+              </button>
+            </Magnetic>
 
             {/* Forge-Style NAVIGATE Button with 3 Horizontal Lines */}
-            <button
-              onClick={() => setMenuOpen(!menuOpen)}
-              aria-label="Toggle Navigation Menu"
-              className={`flex items-center gap-2.5 px-3.5 py-1.5 rounded-full border ${pillSurfaceClass} text-white transition-all backdrop-blur-sm group cursor-pointer shadow-sm hover:scale-105 active:scale-95`}
-            >
-              <span className="font-sans font-black text-[10px] sm:text-[11px] tracking-[0.24em] uppercase text-white">
-                NAVIGATE
-              </span>
-              <div className="flex flex-col justify-center gap-[3.5px] w-4 h-3">
-                <span className="w-full h-[1.5px] bg-white group-hover:bg-[#FF8C38] transition-colors rounded-full" />
-                <span className="w-full h-[1.5px] bg-white group-hover:bg-[#FF8C38] transition-colors rounded-full" />
-                <span className="w-full h-[1.5px] bg-white group-hover:bg-[#FF8C38] transition-colors rounded-full" />
-              </div>
-            </button>
+            <Magnetic strength={0.2}>
+              <button
+                onClick={() => setMenuOpen(!menuOpen)}
+                aria-label="Toggle Navigation Menu"
+                className={`flex items-center gap-2.5 px-3.5 py-1.5 rounded-full border ${pillSurfaceClass} text-white transition-all backdrop-blur-sm group cursor-pointer shadow-sm hover:scale-105 active:scale-95`}
+              >
+                <span className="font-sans font-black text-[10px] sm:text-[11px] tracking-[0.24em] uppercase text-white">
+                  NAVIGATE
+                </span>
+                <div className="flex flex-col justify-center gap-[3.5px] w-4 h-3">
+                  <span className="w-full h-[1.5px] bg-white group-hover:bg-[#FF8C38] transition-colors rounded-full" />
+                  <span className="w-full h-[1.5px] bg-white group-hover:bg-[#FF8C38] transition-colors rounded-full" />
+                  <span className="w-full h-[1.5px] bg-white group-hover:bg-[#FF8C38] transition-colors rounded-full" />
+                </div>
+              </button>
+            </Magnetic>
           </div>
         </div>
       </header>

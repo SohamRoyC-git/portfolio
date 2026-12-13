@@ -55,6 +55,12 @@ export const ArchitecturalCreed: React.FC = memo(() => {
             start: "top 90%",
             end: "bottom 92%",
             scrub: 0.35,
+            onUpdate: (self) => {
+              if (headerRef.current) {
+                const v = Math.max(-1.8, Math.min(1.8, self.getVelocity() * 0.0012));
+                gsap.to(headerRef.current, { skewY: v, duration: 0.35, ease: "power3.out", overwrite: "auto" });
+              }
+            },
           },
         });
       });
@@ -240,8 +246,11 @@ export const ArchitecturalCreed: React.FC = memo(() => {
       {/* ========================================================================= */}
       <div
         ref={sectionRef}
-        className="relative w-full bg-[#EEE5D4] text-[#1D4A35] border-t border-[#1D4A35]/15 overflow-hidden"
+        className="relative w-full bg-[#EEE5D4] text-[#1D4A35] overflow-hidden"
       >
+        {/* Fluid Top & Bottom Color-Bridge Gradients (Lusion-style seamless transitions) */}
+        <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#060709]/20 to-transparent pointer-events-none z-10" />
+        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#2D0A12]/20 to-transparent pointer-events-none z-10" />
         {/* Full-Height Sweeping 2D Ribbon (Mobile: right-margin track so copy stays 100% readable; Desktop: centered S-curve) */}
         <svg
           className="block absolute right-[-80px] sm:right-[-40px] lg:right-auto lg:left-1/2 lg:-translate-x-1/2 inset-y-0 h-full w-[220px] sm:w-[320px] lg:w-[640px] pointer-events-none z-0 overflow-visible opacity-90 lg:opacity-100"
@@ -292,7 +301,7 @@ export const ArchitecturalCreed: React.FC = memo(() => {
                   <br />
                   &amp; Specializations
                 </h3>
-                <span className="text-[11px] sm:text-xs font-mono font-semibold text-[#1D4A35]/70 uppercase tracking-widest">
+                <span className="text-[11px] sm:text-xs font-sans font-semibold text-[#1D4A35]/70 uppercase tracking-[0.20em]">
                   VERIFIED ENGINEERING TRACK · 2026
                 </span>
               </div>
@@ -321,17 +330,17 @@ export const ArchitecturalCreed: React.FC = memo(() => {
                         {/* Hairline Top Rule Sweep */}
                         <div className="creed-rule w-full h-[1px] bg-[#1D4A35]/20 mb-5" />
 
-                        {/* Top Row: Tomato Red Numeral + Inline Monolinear Badge (Locked to Left Baseline) */}
+                        {/* Top Row: Tomato Red Numeral + Inline Monolinear Badge (Unified Sans Typography) */}
                         <div className="flex items-center gap-3.5 mb-4">
                           <span
-                            className="font-helvetica font-bold text-5xl sm:text-6xl leading-none text-[#F2462E] select-none"
+                            className="font-sans font-black tabular-nums tracking-tighter text-5xl sm:text-6xl leading-none text-[#F2462E] select-none"
                           >
                             {item.num}
                           </span>
 
                           <div className="inline-flex items-center gap-2 h-7 px-3 rounded-md bg-[#1D4A35] text-[#EEE5D4]">
                             <Icon size={13} className="text-[#F2462E] shrink-0" />
-                            <span className="text-[10px] font-mono font-bold uppercase tracking-[0.16em] leading-none">
+                            <span className="text-[10px] font-sans font-bold uppercase tracking-[0.16em] leading-none">
                               {item.tag}
                             </span>
                           </div>
@@ -351,7 +360,7 @@ export const ArchitecturalCreed: React.FC = memo(() => {
                         </div>
                         <div className="overflow-hidden mb-4">
                           <div
-                            className="creed-mask-line text-xs lg:text-[13px] font-mono font-bold text-[#1D4A35]/85 tracking-wide"
+                            className="creed-mask-line text-xs lg:text-[13px] font-sans font-semibold text-[#1D4A35]/80 tracking-wide"
                             style={{
                               WebkitTextStroke: "3px #EEE5D4",
                               paintOrder: "stroke fill",
@@ -378,7 +387,7 @@ export const ArchitecturalCreed: React.FC = memo(() => {
                             <motion.span
                               key={cIdx}
                               whileHover={{ y: -1 }}
-                              className="creed-pill relative overflow-hidden inline-flex items-center h-7 px-3 rounded-md text-[10px] font-mono font-bold uppercase tracking-[0.14em] bg-[#FAF5EB] border border-[#1D4A35]/20 text-[#1D4A35] cursor-default group/chip"
+                              className="creed-pill relative overflow-hidden inline-flex items-center h-7 px-3 rounded-md text-[10px] font-sans font-bold uppercase tracking-[0.12em] bg-[#FAF5EB] border border-[#1D4A35]/20 text-[#1D4A35] cursor-default group/chip"
                             >
                               <span className="absolute inset-0 bg-[#1D4A35] origin-left scale-x-0 group-hover/chip:scale-x-100 transition-transform duration-300 ease-out" />
                               <span className="relative z-10 group-hover/chip:text-[#EEE5D4] transition-colors duration-200">
@@ -386,7 +395,7 @@ export const ArchitecturalCreed: React.FC = memo(() => {
                               </span>
                             </motion.span>
                           ))}
-                          <span className="creed-pill inline-flex items-center gap-1.5 h-7 px-3 rounded-md text-[10px] font-mono font-bold uppercase tracking-[0.14em] bg-[#1D4A35] text-[#EEE5D4] cursor-default">
+                          <span className="creed-pill inline-flex items-center gap-1.5 h-7 px-3 rounded-md text-[10px] font-sans font-bold uppercase tracking-[0.12em] bg-[#1D4A35] text-[#EEE5D4] cursor-default">
                             <span className="w-1.5 h-1.5 rounded-full bg-[#F2462E] animate-pulse" />
                             {item.status}
                           </span>
@@ -399,7 +408,7 @@ export const ArchitecturalCreed: React.FC = memo(() => {
             </div>
 
             {/* Footer Telemetry */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[10px] sm:text-[11px] font-mono font-semibold text-[#1D4A35]/70 mt-16 sm:mt-24 pt-6 border-t border-[#1D4A35]/20">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[10px] sm:text-[11px] font-sans font-semibold tracking-[0.16em] text-[#1D4A35]/70 mt-16 sm:mt-24 pt-6 border-t border-[#1D4A35]/20">
               <span>DISCIPLINE: ARTIFICIAL INTELLIGENCE · HIGH-THROUGHPUT SYSTEMS</span>
               <span>KOLKATA · LATVIA · GLOBAL EDGE</span>
             </div>

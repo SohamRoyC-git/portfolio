@@ -7,36 +7,45 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 gsap.registerPlugin(ScrollTrigger);
 
 interface BubblySpiralTransitionProps {
-  /** Primary spiral fill color (e.g. Forest Green #1D4A35 or Tomato Red #F2462E) */
+  /** Primary spiral fill color (e.g. Forest Green #1D4A35) */
   spiralColor?: string;
   /** Secondary bubbly accent curl color */
   accentColor?: string;
+  /** Background color of the outgoing section (top half of runway) */
+  fromBg?: string;
+  /** Background color of the incoming section (bottom half of runway) */
+  toBg?: string;
   /** Optional short label briefly shown at the sealed midpoint */
   label?: string;
-  /** Height of the scroll runway (e.g. "120svh") */
+  /** Height of the scroll runway */
   runwayClassName?: string;
 }
 
 /**
- * Scroll-scrubbed, silky-smooth bubbly 2D spiral portal transition.
+ * Scroll-scrubbed, fixed-fullscreen bubbly 2D spiral portal transition.
+ *  - Uses a `fixed inset-0` canvas overlay so the spiral never slides off-screen.
  *  - Progress 0.0 -> 0.5: Bubbly spiral arms coil inward from the edges to seal the viewport.
  *  - Progress 0.5 -> 1.0: A swirling bubbly aperture unwinds outward from the center to reveal the next section.
  */
 export function BubblySpiralTransition({
   spiralColor = "#1D4A35",
   accentColor = "#F2462E",
+  fromBg = "#060709",
+  toBg = "#EEE5D4",
   label,
-  runwayClassName = "h-[115svh] -my-[35svh]",
+  runwayClassName = "h-[70svh]",
 }: BubblySpiralTransitionProps) {
   const triggerRef = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef(0);
 
   useEffect(() => {
     const triggerEl = triggerRef.current;
+    const overlayEl = overlayRef.current;
     const canvas = canvasRef.current;
-    if (!triggerEl || !canvas) return;
+    if (!triggerEl || !overlayEl || !canvas) return;
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
@@ -67,7 +76,6 @@ export function BubblySpiralTransition({
       const steps = 96;
       for (let i = 0; i <= steps; i++) {
         const t = (i / steps) * Math.PI * 2;
-        // Organic bubbly petal undulation
         const bubble =
           Math.sin(t * lobes + angleOffset) * wobbleAmp +
           Math.cos(t * (lobes - 2) - angleOffset * 1.4) * (wobbleAmp * 0.45);
@@ -83,16 +91,17 @@ export function BubblySpiralTransition({
     };
 
     const render = (rawP: number) => {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, width, height);
-
-      // Nothing to draw at rest before/after transition
       if (rawP <= 0.015 || rawP >= 0.985) {
+        overlayEl.style.visibility = "hidden";
         if (labelRef.current) {
           labelRef.current.style.opacity = "0";
         }
         return;
       }
+
+      overlayEl.style.visibility = "visible";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
 
       const cx = width * 0.5;
       const cy = height * 0.5;
@@ -101,19 +110,15 @@ export function BubblySpiralTransition({
       if (rawP <= 0.5) {
         // PHASE 1: Spiraling INWARD from perimeter to seal the screen
         const t = Math.min(1, Math.max(0, (rawP - 0.015) / 0.485));
-        // Smooth cubic-in-out feel
         const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
-        // Fill outer frame first, then carve an inward-shrinking bubbly spiral hole
         ctx.fillStyle = spiralColor;
         ctx.fillRect(0, 0, width, height);
 
-        // Secondary bubbly spiral ribbon trailing the closing edge
         const holeR = maxR * (1 - ease);
         const spin = ease * Math.PI * 2.2;
         const wobble = Math.sin(ease * Math.PI) * Math.min(width, height) * 0.085;
 
-        // Draw accent curl around the closing hole before carving it out
         if (holeR > 8) {
           drawBubblySpiralRing(
             cx,
@@ -141,7 +146,6 @@ export function BubblySpiralTransition({
         const spin = Math.PI * 2.2 + ease * Math.PI * 2.4;
         const wobble = Math.sin(ease * Math.PI) * Math.min(width, height) * 0.09;
 
-        // Bubbly accent halo expanding just ahead of the opening spiral
         if (openR < maxR * 0.96) {
           drawBubblySpiralRing(
             cx,
@@ -159,7 +163,6 @@ export function BubblySpiralTransition({
         ctx.globalCompositeOperation = "source-over";
       }
 
-      // Brief midpoint label fade at the sealed peak (0.42 -> 0.58)
       if (labelRef.current) {
         const distFromMid = Math.abs(rawP - 0.5);
         const labelAlpha = Math.max(0, 1 - distFromMid / 0.11);
@@ -175,9 +178,9 @@ export function BubblySpiralTransition({
     const st = ScrollTrigger.create({
       trigger: triggerEl,
       scroller: scrollerEl,
-      start: "top bottom",
-      end: "bottom top",
-      scrub: 0.55,
+      start: "top 88%",
+      end: "bottom 12%",
+      scrub: 0.45,
       onUpdate: (self) => {
         progressRef.current = self.progress;
         render(self.progress);
@@ -197,12 +200,24 @@ export function BubblySpiralTransition({
   }, [spiralColor, accentColor]);
 
   return (
-    <div
-      ref={triggerRef}
-      aria-hidden="true"
-      className={`pointer-events-none relative w-full z-40 ${runwayClassName}`}
-    >
-      <div className="sticky top-0 h-[100svh] w-full overflow-hidden">
+    <>
+      {/* Clean, non-overlapping scroll runway bridging outgoing and incoming section backgrounds */}
+      <div
+        ref={triggerRef}
+        aria-hidden="true"
+        className={`pointer-events-none relative w-full ${runwayClassName}`}
+        style={{
+          background: `linear-gradient(180deg, ${fromBg} 0%, ${fromBg} 48%, ${toBg} 52%, ${toBg} 100%)`,
+        }}
+      />
+
+      {/* Fixed-fullscreen spiral portal overlay (hidden when inactive) */}
+      <div
+        ref={overlayRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-50 overflow-hidden"
+        style={{ visibility: "hidden" }}
+      >
         <canvas ref={canvasRef} className="block h-full w-full" />
         {label && (
           <div
@@ -211,7 +226,7 @@ export function BubblySpiralTransition({
             style={{ transform: "translate(-50%, -50%)" }}
           >
             <span
-              className="inline-block rounded-full border border-[#FAF5EB]/25 bg-[#060709]/20 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.28em] text-[#FAF5EB] backdrop-blur-sm"
+              className="inline-block rounded-full border border-[#FAF5EB]/25 bg-[#060709]/25 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.28em] text-[#FAF5EB] backdrop-blur-sm"
               style={{ fontFamily: "var(--font-space-mono), monospace" }}
             >
               {label}
@@ -219,6 +234,6 @@ export function BubblySpiralTransition({
           </div>
         )}
       </div>
-    </div>
+    </>
   );
 }

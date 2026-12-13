@@ -349,6 +349,8 @@ export default function Home() {
           <BubblySpiralTransition
             spiralColor="#1D4A35"
             accentColor="#F2462E"
+            fromBg="#18040A"
+            toBg="#EEE5D4"
             label="FOUNDATIONS // 01"
           />
 
@@ -359,6 +361,8 @@ export default function Home() {
           <BubblySpiralTransition
             spiralColor="#1D4A35"
             accentColor="#EEE5D4"
+            fromBg="#EEE5D4"
+            toBg="#2D0A12"
             label="SELECTED WORKS // 02"
           />
 
@@ -369,6 +373,8 @@ export default function Home() {
           <BubblySpiralTransition
             spiralColor="#1D4A35"
             accentColor="#F2462E"
+            fromBg="#2D0A12"
+            toBg="#EEE5D4"
             label="TECH STACK // 03"
           />
 
@@ -379,6 +385,8 @@ export default function Home() {
           <BubblySpiralTransition
             spiralColor="#1D4A35"
             accentColor="#EEE5D4"
+            fromBg="#EEE5D4"
+            toBg="#120408"
             label="INITIATE // 04"
           />
 

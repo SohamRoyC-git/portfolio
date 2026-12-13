@@ -278,22 +278,9 @@ export const GrandSpatialDiscs: React.FC = memo(() => {
         }
       }
 
-      // 1. Entrance: Horizontal Blade Sweep on desktop
-      if (stageRef.current && isDesktop) {
-        gsap.fromTo(
-          stageRef.current,
-          { clipPath: "polygon(0% 0%, 0% 0%, 0% 100%, 0% 100%)" },
-          {
-            clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)",
-            ease: "none",
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: "top bottom",
-              end: "top top",
-              scrub: 0.4,
-            },
-          }
-        );
+      // Entrance handled cleanly by BubblySpiralTransition portal
+      if (stageRef.current) {
+        gsap.set(stageRef.current, { clearProps: "clipPath" });
       }
 
       // Mobile & Desktop: Stage stays visible and scrolls cleanly from top top (no negative margin overlap)
@@ -477,7 +464,7 @@ export const GrandSpatialDiscs: React.FC = memo(() => {
       {/* Sticky 100svh Architectural Stage (Rich Wine Red & Warm Italian Light Sand) */}
       <section
         ref={stageRef}
-        className="sticky top-0 h-[100svh] min-h-[100svh] w-full flex flex-col justify-between pt-16 xs:pt-20 sm:pt-24 pb-4 sm:pb-8 px-4 sm:px-12 md:px-16 lg:px-20 overflow-hidden bg-[#2D0A12] border-t border-[#EAD7C0]/20 will-change-[clip-path]"
+        className="sticky top-0 h-[100svh] min-h-[100svh] w-full flex flex-col justify-between pt-16 xs:pt-20 sm:pt-24 pb-4 sm:pb-8 px-4 sm:px-12 md:px-16 lg:px-20 overflow-hidden bg-[#2D0A12] border-t border-[#EAD7C0]/20"
       >
         {/* Apekon Procedural Triangular Transition Canvas Overlay (Mobile-only for now) */}
         <canvas

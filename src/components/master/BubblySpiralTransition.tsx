@@ -21,8 +21,7 @@ interface BubblySpiralTransitionProps {
   pinOnOpen?: boolean;
 }
 
-const easeInOutQuad = (t: number) =>
-  t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const easeInOutSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
 
 export const BubblySpiralTransition: React.FC<BubblySpiralTransitionProps> = ({
   targetSelector,
@@ -95,7 +94,7 @@ export const BubblySpiralTransition: React.FC<BubblySpiralTransitionProps> = ({
       const ryMax = height * 0.72;
       const turns = 2.75;
       const totalAngle = turns * Math.PI * 2;
-      const steps = Math.max(48, Math.floor(240 * uEnd));
+      const steps = Math.max(64, Math.floor(320 * uEnd));
 
       ctx.save();
       ctx.lineCap = "round";
@@ -153,20 +152,20 @@ export const BubblySpiralTransition: React.FC<BubblySpiralTransitionProps> = ({
       let labelOpacity = 0;
       let labelScale = 0.96;
 
-      if (progress < 0.33) {
-        // Phase 1 (0 -> 0.33): Hand-drawn spiral coils inward over outgoing section
-        uEnd = easeInOutQuad(progress / 0.33);
-      } else if (progress <= 0.69) {
-        // Phase 2 (0.33 -> 0.69): 100% physically sealed by overlapping Forest Green coils
+      if (progress < 0.35) {
+        // Phase 1 (0 -> 0.35, 140svh): Hand-drawn spiral coils inward slowly over outgoing section
+        uEnd = easeInOutSine(progress / 0.35);
+      } else if (progress <= 0.6) {
+        // Phase 2 (0.35 -> 0.60, 100svh): 100% physically sealed by overlapping Forest Green coils
         uEnd = 1;
-        if (progress >= 0.38 && progress <= 0.64) {
-          const midT = (progress - 0.38) / 0.26;
+        if (progress >= 0.38 && progress <= 0.57) {
+          const midT = (progress - 0.38) / 0.19;
           labelOpacity = Math.sin(midT * Math.PI);
-          labelScale = 0.95 + 0.05 * Math.sin(midT * Math.PI);
+          labelScale = 0.96 + 0.04 * Math.sin(midT * Math.PI);
         }
       } else {
-        // Phase 3 (0.69 -> 1.0): Spiral unwinds from center outward revealing pinned incoming page at 0px
-        const openEase = easeInOutQuad((progress - 0.69) / 0.31);
+        // Phase 3 (0.60 -> 1.00, 160svh): Spiral unwinds smoothly from center revealing pinned page at 0px
+        const openEase = easeInOutSine((progress - 0.6) / 0.4);
         uEnd = 1 - openEase;
       }
 
@@ -196,7 +195,7 @@ export const BubblySpiralTransition: React.FC<BubblySpiralTransitionProps> = ({
         trigger: targetEl,
         scroller: scrollerEl,
         start: "top top",
-        end: () => `+=${Math.round(window.innerHeight * 0.9)}`,
+        end: () => `+=${Math.round(window.innerHeight * 1.6)}`,
         pin: true,
         pinSpacing: true,
         anticipatePin: 1,
@@ -208,8 +207,8 @@ export const BubblySpiralTransition: React.FC<BubblySpiralTransitionProps> = ({
       trigger: triggerEl,
       scroller: scrollerEl,
       start: "top bottom",
-      end: () => `+=${Math.round(window.innerHeight * 2.9)}`,
-      scrub: 0.45,
+      end: () => `+=${Math.round(window.innerHeight * 4.0)}`,
+      scrub: 1.15,
       invalidateOnRefresh: true,
       onUpdate: (self) => {
         renderFrame(self.progress);
@@ -239,11 +238,11 @@ export const BubblySpiralTransition: React.FC<BubblySpiralTransitionProps> = ({
 
   return (
     <>
-      {/* 100svh seamless spacer matching outgoing section bottom so incoming never peeks during close */}
+      {/* 140svh seamless spacer matching outgoing section bottom so incoming never peeks during close */}
       <div
         ref={triggerRef}
         aria-hidden="true"
-        className="relative w-full h-[100svh] pointer-events-none select-none z-10"
+        className="relative w-full h-[140svh] pointer-events-none select-none z-10"
         style={{ backgroundColor: fromBg }}
       />
 

@@ -56,9 +56,9 @@ export const ArchitecturalCreed: React.FC = memo(() => {
           scrollTrigger: {
             trigger: sectionRef.current,
             scroller: scrollerEl,
-            start: "top 12%",
-            end: "bottom 92%",
-            scrub: 0.6,
+            start: "top -2%",
+            end: "bottom 88%",
+            scrub: 0.9,
           },
         });
         if (textPathRef.current) {
@@ -71,9 +71,9 @@ export const ArchitecturalCreed: React.FC = memo(() => {
               scrollTrigger: {
                 trigger: sectionRef.current,
                 scroller: scrollerEl,
-                start: "top 12%",
-                end: "bottom 92%",
-                scrub: 0.75,
+                start: "top -2%",
+                end: "bottom 88%",
+                scrub: 1.0,
               },
             }
           );

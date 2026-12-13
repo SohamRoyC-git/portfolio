@@ -149,7 +149,6 @@ export default function Home() {
       "monument-statement",
       "monument-creed",
       "monument-statement-mobile",
-      "monument-creed-mobile",
       "monument-exhibition",
       "monument-matrix",
       "monument-terminal",
@@ -161,8 +160,6 @@ export default function Home() {
           if (entry.isIntersecting && !isStudioActive) {
             if (entry.target.id === "monument-statement-mobile") {
               setActiveId("monument-statement");
-            } else if (entry.target.id === "monument-creed-mobile") {
-              setActiveId("monument-creed");
             } else {
               setActiveId(entry.target.id);
             }

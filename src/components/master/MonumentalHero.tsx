@@ -659,7 +659,7 @@ export const MonumentalHero: React.FC<MonumentalHeroProps> = memo(({ onExplore, 
                 ref={statementAttributionRef}
                 className="flex items-center justify-between text-[10px] font-mono text-white/50 tracking-wider will-change-[transform,opacity]"
               >
-                <span className="text-white/70">SOHAM ROYCHOUDHURY · ARCHITECTURAL CREED</span>
+                <span className="text-white/70">SOHAM ROYCHOUDHURY · ARCHITECTURAL STATEMENT</span>
                 <span className="text-white/40">2026</span>
               </div>
             </div>

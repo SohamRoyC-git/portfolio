@@ -296,28 +296,13 @@ export const GrandSpatialDiscs: React.FC = memo(() => {
         );
       }
 
-      // On mobile (< 768px): Stage is hidden until section reaches top top to prevent bottom peeking during Creed
-      if (!isDesktop && stageRef.current && sectionRef.current) {
-        ScrollTrigger.create({
-          trigger: sectionRef.current,
-          start: "top top",
-          onEnter: () => {
-            if (stageRef.current) stageRef.current.style.visibility = "visible";
-          },
-          onEnterBack: () => {
-            if (stageRef.current) stageRef.current.style.visibility = "visible";
-          },
-          onLeaveBack: () => {
-            if (stageRef.current) stageRef.current.style.visibility = "hidden";
-          },
-        });
-      }
+      // Mobile & Desktop: Stage stays visible and scrolls cleanly from top top (no negative margin overlap)
 
       // 2. Master Scrub Timeline for Project Transitions (Crisp, Responsive Inertia)
       const masterTl = gsap.timeline({
         scrollTrigger: {
           trigger: sectionRef.current,
-          start: isDesktop ? "top top" : "top+=350 top",
+          start: "top top",
           end: "bottom bottom",
           scrub: isDesktop ? 0.6 : 0.5,
           onUpdate: (self) => {
@@ -486,13 +471,13 @@ export const GrandSpatialDiscs: React.FC = memo(() => {
     <div
       id="monument-exhibition"
       ref={sectionRef}
-      className="relative w-full z-40 -mt-[100svh] md:mt-0"
+      className="relative w-full z-40 mt-0"
       style={{ height: "calc(100svh + 2600px)" }}
     >
       {/* Sticky 100svh Architectural Stage (Rich Wine Red & Warm Italian Light Sand) */}
       <section
         ref={stageRef}
-        className="invisible md:visible sticky top-0 h-[100svh] min-h-[100svh] w-full flex flex-col justify-between pt-16 xs:pt-20 sm:pt-24 pb-4 sm:pb-8 px-4 sm:px-12 md:px-16 lg:px-20 overflow-hidden bg-[#2D0A12] border-t border-[#EAD7C0]/20 will-change-[clip-path]"
+        className="sticky top-0 h-[100svh] min-h-[100svh] w-full flex flex-col justify-between pt-16 xs:pt-20 sm:pt-24 pb-4 sm:pb-8 px-4 sm:px-12 md:px-16 lg:px-20 overflow-hidden bg-[#2D0A12] border-t border-[#EAD7C0]/20 will-change-[clip-path]"
       >
         {/* Apekon Procedural Triangular Transition Canvas Overlay (Mobile-only for now) */}
         <canvas

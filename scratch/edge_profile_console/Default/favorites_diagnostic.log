@@ -1,0 +1,19 @@
+2026-11-23 17:30:29.121: [INFO] CurrentProfilePath: C:\Users\roych\OneDrive\Documents\Portfolio Web\scratch\edge_profile_console\Default
+2026-11-23 17:30:29.121: [INFO] Profiles total count: 1
+2026-11-23 17:30:29.121: [INFO] Profile: name=Profile 1 path=C:\Users\roych\OneDrive\Documents\Portfolio Web\scratch\edge_profile_console\Default lastActive=null
+2026-11-23 17:30:29.121: [INFO] LastUsedProfileDir: C:\Users\roych\OneDrive\Documents\Portfolio Web\scratch\edge_profile_console\Default
+2026-11-23 17:30:29.121: [INFO] VisibilityChanged: 0
+2026-11-23 17:30:29.147: [INFO] BookmarkNodeAdded, ABU: 0
+2026-11-23 17:30:29.147: [INFO] BookmarkNodeAdded, ABU: 0
+2026-11-23 17:30:29.147: [INFO] BookmarkNodeAdded, ABU: 0
+2026-11-23 17:30:29.147: [INFO] OnDoneLoading sync enabled: 0
+2026-11-23 17:30:29.147: [INFO] BookmarkModelLoaded, ids_reassigned: 0
+2026-11-23 17:30:29.147: [INFO] BookmarksLoadDropped droppedNodes=0
+2026-11-23 17:30:29.147: [INFO] BookmarksSnapshot Startup total=3 bar=3 other=0 mobile=0 showBar=0 showBarNTP=1
+2026-11-23 17:30:29.149: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 0
+2026-11-23 17:30:31.546: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 0
+2026-11-23 17:30:31.563: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3
+2026-11-23 17:30:31.574: [INFO] Primary account changed.
+2026-11-23 17:30:31.574: [INFO] OnPrimaryAccountChanged PrimaryAccountChangeEvent::Type::kSet
+2026-11-23 17:30:31.587: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3
+2026-11-23 17:30:31.612: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3

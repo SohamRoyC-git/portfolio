@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Liquid Chrome Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    body {
+      background-color: #060608;
+      margin: 0;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+    }
+  </style>
+</head>
+<body class="w-screen h-screen flex flex-col items-center justify-between text-white select-none">
+
+  <!-- Top Minimal Pill -->
+  <div class="w-full pt-14 px-6 flex items-center justify-between z-20 max-w-sm pointer-events-none">
+    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/60 border border-white/10 backdrop-blur-md">
+      <span class="w-2 h-2 rounded-full bg-[#e2e8f0] animate-pulse"></span>
+      <span class="text-[10px] font-mono uppercase tracking-[0.2em] text-white/90">
+        Kinetic Fluid Core · 01 Academic
+      </span>
+    </div>
+    <div class="text-[11px] font-mono text-white/50 tracking-widest">[ 01 / 04 ]</div>
+  </div>
+
+  <!-- Three.js Canvas Container (~80% of screen) -->
+  <div id="canvas-container" class="w-full flex-1 relative flex items-center justify-center"></div>
+
+  <!-- Bottom Minimal Status Bar -->
+  <div class="w-full pb-8 px-6 z-20 flex flex-col items-center gap-3 max-w-sm">
+    <div class="w-full text-center">
+      <h3 class="text-white font-semibold text-base tracking-tight leading-snug">
+        Netaji Subhash Engineering College
+      </h3>
+      <p className="text-white/60 text-xs mt-1 leading-relaxed">
+        B.Tech in Artificial Intelligence & Machine Learning (2024–2028)
+      </p>
+    </div>
+
+    <!-- Quick Station Navigation Pills -->
+    <div class="flex items-center gap-1.5 p-1 rounded-full bg-black/60 border border-white/10 backdrop-blur-xl shadow-2xl">
+      <button class="px-3.5 py-1 rounded-full text-[10px] font-semibold bg-white text-black shadow-lg">Academic</button>
+      <button class="px-3.5 py-1 rounded-full text-[10px] font-medium text-white/60">European Ops</button>
+      <button class="px-3.5 py-1 rounded-full text-[10px] font-medium text-white/60">Localization</button>
+      <button class="px-3.5 py-1 rounded-full text-[10px] font-medium text-white/60">Heritage</button>
+    </div>
+  </div>
+
+  <script>
+    const container = document.getElementById("canvas-container");
+    const width = container.clientWidth || 390;
+    const height = container.clientHeight || 650;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 100);
+    camera.position.set(0, 0, 5.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2.5));
+    renderer.setSize(width, height);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.35;
+    container.appendChild(renderer.domElement);
+
+    // Procedural High-Contrast Studio Environment Map
+    function createStudioEnvMap() {
+      const c = document.createElement("canvas");
+      c.width = 1024;
+      c.height = 512;
+      const ctx = c.getContext("2d");
+      
+      // Obsidian gradient background
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, c.height);
+      bgGrad.addColorStop(0, "#08090c");
+      bgGrad.addColorStop(0.5, "#0d0f14");
+      bgGrad.addColorStop(1, "#030406");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      // Top softbox light panel (bright white specular strip)
+      const topSoftbox = ctx.createRadialGradient(512, 120, 10, 512, 120, 300);
+      topSoftbox.addColorStop(0, "#ffffff");
+      topSoftbox.addColorStop(0.3, "rgba(240, 245, 255, 0.85)");
+      topSoftbox.addColorStop(0.8, "rgba(180, 200, 240, 0.2)");
+      topSoftbox.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = topSoftbox;
+      ctx.fillRect(0, 0, c.width, 300);
+
+      // Warm lateral rim light strip
+      const warmRim = ctx.createLinearGradient(0, 200, 300, 200);
+      warmRim.addColorStop(0, "rgba(255, 170, 70, 0.95)");
+      warmRim.addColorStop(0.5, "rgba(255, 120, 30, 0.4)");
+      warmRim.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = warmRim;
+      ctx.fillRect(0, 150, 300, 200);
+
+      // Cool lateral cyan rim light strip
+      const coolRim = ctx.createLinearGradient(c.width, 200, c.width - 300, 200);
+      coolRim.addColorStop(0, "rgba(80, 200, 255, 0.9)");
+      coolRim.addColorStop(0.5, "rgba(40, 140, 240, 0.3)");
+      coolRim.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = coolRim;
+      ctx.fillRect(c.width - 300, 150, 300, 200);
+
+      // Fine specular hairline bars
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(200, 80, 600, 8);
+      ctx.fillRect(350, 140, 320, 4);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      return tex;
+    }
+
+    const envMap = createStudioEnvMap();
+    scene.environment = envMap;
+
+    // Ambient Lighting
+    const amb = new THREE.AmbientLight(0xffffff, 1.4);
+    scene.add(amb);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 2.5);
+    dirLight.position.set(4, 6, 5);
+    scene.add(dirLight);
+
+    const rimLight = new THREE.PointLight(0xffaa44, 3.0, 10);
+    rimLight.position.set(-3, -2, 3);
+    scene.add(rimLight);
+
+    // Floor Caustic Reflection Disk
+    const floorGeo = new THREE.PlaneGeometry(6, 6);
+    const floorCanvas = document.createElement("canvas");
+    floorCanvas.width = 512;
+    floorCanvas.height = 512;
+    const fctx = floorCanvas.getContext("2d");
+    const fgrad = fctx.createRadialGradient(256, 256, 10, 256, 256, 220);
+    fgrad.addColorStop(0, "rgba(255, 140, 30, 0.35)");
+    fgrad.addColorStop(0.3, "rgba(220, 230, 255, 0.15)");
+    fgrad.addColorStop(0.7, "rgba(255, 120, 20, 0.05)");
+    fgrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    fctx.fillStyle = fgrad;
+    fctx.fillRect(0, 0, 512, 512);
+
+    const floorTex = new THREE.CanvasTexture(floorCanvas);
+    const floorMat = new THREE.MeshBasicMaterial({ map: floorTex, transparent: true, opacity: 0.75, depthWrite: false });
+    const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+    floorMesh.rotation.x = -Math.PI / 2;
+    floorMesh.position.y = -1.8;
+    scene.add(floorMesh);
+
+    // Dense subdivided geometry for silky smooth fluid deformation (128x96)
+    const fluidGeo = new THREE.SphereGeometry(1.35, 128, 96);
+    const origPos = fluidGeo.attributes.position.clone();
+
+    // Liquid Chrome Material
+    const chromeMat = new THREE.MeshPhysicalMaterial({
+      color: 0xf5f7fb,
+      metalness: 0.98,
+      roughness: 0.04,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
+      envMapIntensity: 2.4,
+      reflectivity: 1.0,
+    });
+
+    const fluidMesh = new THREE.Mesh(fluidGeo, chromeMat);
+    scene.add(fluidMesh);
+
+    // 3 Floating Miniature Liquid Droplets Orbiting
+    const dropletGeo = new THREE.SphereGeometry(0.18, 48, 32);
+    const droplets = [];
+    const dropletAngles = [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3];
+    for (let i = 0; i < 3; i++) {
+      const drop = new THREE.Mesh(dropletGeo, chromeMat);
+      scene.add(drop);
+      droplets.push(drop);
+    }
+
+    // Animation loop with fluid wave mathematics
+    let clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      // Fluid deformation on vertices
+      const pos = fluidGeo.attributes.position;
+      const v = new THREE.Vector3();
+      const n = new THREE.Vector3();
+
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(origPos, i);
+        n.copy(v).normalize();
+
+        // Multi-frequency harmonic fluid wave equations
+        const wave1 = Math.sin(v.x * 2.2 + t * 1.8) * Math.cos(v.y * 2.5 + t * 1.4);
+        const wave2 = Math.sin(v.z * 3.1 - t * 2.2) * 0.45;
+        const wave3 = Math.sin((v.x + v.y + v.z) * 1.5 + t * 1.2) * 0.35;
+        
+        // Ferrofluid micro-surface ripple
+        const microRipple = Math.sin(v.y * 8.0 + t * 4.0) * 0.08;
+
+        const displacement = (wave1 + wave2 + wave3 + microRipple) * 0.22;
+        v.addScaledVector(n, displacement);
+        pos.setXYZ(i, v.x, v.y, v.z);
+      }
+      pos.needsUpdate = true;
+      fluidGeo.computeVertexNormals();
+
+      // Fluid gentle rotation
+      fluidMesh.rotation.y = t * 0.25;
+      fluidMesh.rotation.x = Math.sin(t * 0.2) * 0.15;
+
+      // Orbiting droplets
+      droplets.forEach((drop, i) => {
+        const angle = t * 0.7 + dropletAngles[i];
+        const rad = 2.0 + Math.sin(t * 1.5 + i) * 0.25;
+        const dropY = Math.sin(t * 1.2 + i * 2) * 0.6;
+        drop.position.set(Math.cos(angle) * rad, dropY, Math.sin(angle) * rad * 0.7);
+        drop.scale.setScalar(0.85 + Math.sin(t * 3.0 + i) * 0.2);
+      });
+
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
+

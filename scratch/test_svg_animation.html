@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body {
+      background: #120408;
+      color: #FFFDF8;
+      margin: 0;
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      font-family: sans-serif;
+    }
+    .svg-container {
+      width: 750px;
+      max-width: 95vw;
+    }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+</head>
+<body>
+  <div class="svg-container">
+    <svg id="sig-svg" viewBox="10 40 600 140" width="100%" height="auto">
+      <path id="sig-path" fill="#FFFDF8" stroke="#FFFDF8" stroke-width="1" />
+    </svg>
+  </div>
+
+  <script>
+    fetch("path_together.d")
+      .then(r => r.text())
+      .then(d => {
+        const path = document.getElementById("sig-path");
+        path.setAttribute("d", d.trim());
+        const length = path.getTotalLength();
+        console.log("Path total length:", length);
+
+        path.style.strokeDasharray = length;
+        path.style.strokeDashoffset = length;
+        path.style.fillOpacity = "0";
+
+        gsap.to(path, {
+          strokeDashoffset: 0,
+          duration: 3,
+          ease: "power1.inOut",
+          onUpdate: function() {
+            // Gradual fill as stroke reaches end
+            if (this.progress() > 0.7) {
+              path.style.fillOpacity = String((this.progress() - 0.7) / 0.3);
+            }
+          }
+        });
+      });
+  </script>
+</body>
+</html>
+

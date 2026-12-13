@@ -1,0 +1,5 @@
+2026/11/23-23:00:31.810 57ac Creating DB C:\Users\roych\OneDrive\Documents\Portfolio Web\scratch\edge_profile_console\Default\EdgeCoupons/coupons_data.db since it was missing.
+2026/11/23-23:00:31.843 57ac Reusing MANIFEST C:\Users\roych\OneDrive\Documents\Portfolio Web\scratch\edge_profile_console\Default\EdgeCoupons/coupons_data.db/MANIFEST-000001
+2026/11/23-23:00:32.353 9ec Level-0 table #5: started
+2026/11/23-23:00:32.434 9ec Level-0 table #5: 683273 bytes OK
+2026/11/23-23:00:32.446 9ec Delete type=0 #3

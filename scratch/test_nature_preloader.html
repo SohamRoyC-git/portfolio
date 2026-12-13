@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440, height=900, initial-scale=1">
+  <title>Option 2 Breeze Test</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1440px;
+      height: 900px;
+      background: #0C0B0A;
+      color: #ECE5DA;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", serif;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Ambient Warmth */
+    .nature-bg {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 100% 70% at 50% 45%, rgba(229, 178, 110, 0.08) 0%, rgba(16, 14, 12, 0.8) 60%, #0C0B0A 100%);
+    }
+
+    /* Top Subtle Brand */
+    .top-header {
+      position: absolute;
+      top: 48px;
+      left: 56px;
+      right: 56px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: rgba(236, 229, 218, 0.45);
+    }
+    .status-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #E5B26E;
+      display: inline-block;
+      margin-right: 8px;
+    }
+
+    /* Centerpiece */
+    .center-box {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+      padding: 0 24px;
+    }
+
+    .sub-title {
+      font-size: 11px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: #E5B26E;
+      margin-bottom: 12px;
+      opacity: 0.85;
+    }
+
+    .main-title {
+      font-size: 24px;
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      color: #ECE5DA;
+      margin-bottom: 28px;
+      font-family: Georgia, serif;
+      font-style: italic;
+    }
+
+    /* Organic Hairline Bar */
+    .bar-track {
+      width: 100%;
+      height: 1.5px;
+      background: rgba(236, 229, 218, 0.12);
+      border-radius: 9999px;
+      overflow: hidden;
+      margin-bottom: 16px;
+      position: relative;
+    }
+    .bar-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      background: linear-gradient(90deg, #9C784C, #E5B26E 80%, #FFF2DD);
+      border-radius: 9999px;
+      box-shadow: 0 0 10px rgba(229, 178, 110, 0.5);
+    }
+
+    .status-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(236, 229, 218, 0.55);
+      margin-bottom: 32px;
+    }
+
+    /* Elegant CTA */
+    .enter-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 24px;
+      border-radius: 9999px;
+      border: 1px solid rgba(229, 178, 110, 0.35);
+      background: rgba(229, 178, 110, 0.06);
+      color: #ECE5DA;
+      font-size: 10.5px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    /* Footer */
+    .bottom-footer {
+      position: absolute;
+      bottom: 48px;
+      left: 56px;
+      right: 56px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(236, 229, 218, 0.35);
+      border-top: 1px solid rgba(236, 229, 218, 0.06);
+      padding-top: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="nature-bg"></div>
+
+  <div class="top-header">
+    <div><span class="status-dot"></span>SOham Roychoudhury</div>
+    <div>Mountain Veranda · Kolkata</div>
+  </div>
+
+  <div class="center-box">
+    <div class="sub-title">Summer Afternoon</div>
+    <h1 class="main-title">Preparing the Terrace</h1>
+
+    <div class="bar-track">
+      <div class="bar-fill"></div>
+    </div>
+
+    <div class="status-line">
+      <span>The terrace is peaceful and ready.</span>
+      <span>[ 100% ]</span>
+    </div>
+
+    <button class="enter-btn">
+      <span class="status-dot"></span>
+      <span>Press any key or tap to step outside</span>
+    </button>
+  </div>
+
+  <div class="bottom-footer">
+    <span>Quiet Nature & Architecture</span>
+    <span>Living Atelier</span>
+  </div>
+</body>
+</html>
+

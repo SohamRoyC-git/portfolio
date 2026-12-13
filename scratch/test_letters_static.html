@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { background: #120408; margin: 40px; display: flex; justify-content: center; }
+    svg { width: 700px; height: auto; }
+  </style>
+</head>
+<body>
+  <div id="container"></div>
+  <script>
+    fetch("individual_letters.json")
+      .then(r => r.json())
+      .then(data => {
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", data.viewBox);
+        data.letters.forEach(l => {
+          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          path.setAttribute("d", l.d);
+          path.setAttribute("fill", "#FFFDF8");
+          svg.appendChild(path);
+        });
+        document.getElementById("container").appendChild(svg);
+      });
+  </script>
+</body>
+</html>
+

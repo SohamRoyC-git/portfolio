@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Organic Chibi Dino Mascot</title>
+  <style>
+    body {
+      background: #090B0E;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      font-family: sans-serif;
+      color: #fff;
+    }
+    .card {
+      background: #11141B;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 32px;
+      padding: 40px;
+      display: flex;
+      gap: 40px;
+      align-items: center;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.8);
+    }
+    .mascot-frame {
+      width: 260px;
+      height: 290px;
+    }
+
+    /* Rhythmic Chibi Dance Animations */
+    @keyframes dinoDance {
+      0%, 100% {
+        transform: translateY(0px) rotate(0deg);
+      }
+      25% {
+        transform: translateY(5px) rotate(-2.5deg);
+      }
+      50% {
+        transform: translateY(0px) rotate(0deg);
+      }
+      75% {
+        transform: translateY(5px) rotate(2.5deg);
+      }
+    }
+
+    @keyframes leftArmGroove {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-18deg); }
+    }
+
+    @keyframes rightArmGroove {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(22deg); }
+    }
+
+    @keyframes tailWag {
+      0%, 100% { transform: rotate(-4deg); }
+      50% { transform: rotate(10deg); }
+    }
+
+    @keyframes stringSway {
+      0%, 100% { transform: rotate(-4deg); }
+      50% { transform: rotate(5deg); }
+    }
+
+    #dino-dance-root {
+      animation: dinoDance 1.15s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+      transform-origin: 50% 90%;
+    }
+    #left-arm {
+      animation: leftArmGroove 0.58s ease-in-out infinite;
+      transform-origin: 64px 132px;
+    }
+    #right-arm {
+      animation: rightArmGroove 0.58s ease-in-out infinite;
+      transform-origin: 136px 132px;
+    }
+    #tail-group {
+      animation: tailWag 1.15s ease-in-out infinite;
+      transform-origin: 130px 165px;
+    }
+    #drawstrings {
+      animation: stringSway 1.15s ease-in-out infinite;
+      transform-origin: 100px 130px;
+    }
+  </style>
+</head>
+<body>
+  <h2>Organic Chibi Dino with Streetwear Black Hoodie & Studio Headphones</h2>
+  <div class="card">
+    <div class="mascot-frame">
+      <svg id="organic-dino-svg" viewBox="0 0 200 220" class="w-full h-full overflow-visible">
+        <g id="dino-dance-root">
+          <!-- 1. Tail with Teal Dorsal Plates -->
+          <g id="tail-group">
+            <!-- Tail Dorsal Plates -->
+            <path d="M 148 142 C 164 140, 168 156, 154 164" fill="#256F4E" stroke="#161F18" stroke-width="3.5" stroke-linecap="round" />
+            <path d="M 158 162 C 172 164, 172 180, 156 182" fill="#256F4E" stroke="#161F18" stroke-width="3.5" stroke-linecap="round" />
+            <!-- Tail Body -->
+            <path d="M 124 156 C 154 154, 178 166, 170 182 C 156 192, 132 180, 118 172 Z" fill="#8CE56C" stroke="#161F18" stroke-width="3.8" stroke-linejoin="round" />
+          </g>
+
+          <!-- 2. Dorsal Plates along Head and Spine -->
+          <g id="dorsal-plates">
+            <!-- Top Head Crest -->
+            <path d="M 86 16 C 92 4, 114 4, 120 18" fill="#256F4E" stroke="#161F18" stroke-width="3.8" stroke-linecap="round" />
+            <!-- Upper Neck Plate -->
+            <path d="M 128 32 C 146 28, 154 46, 140 58" fill="#256F4E" stroke="#161F18" stroke-width="3.8" stroke-linecap="round" />
+            <!-- Mid Back Plate -->
+            <path d="M 140 64 C 158 62, 164 80, 148 92" fill="#256F4E" stroke="#161F18" stroke-width="3.8" stroke-linecap="round" />
+            <!-- Lower Back Plate -->
+            <path d="M 146 98 C 164 98, 166 118, 150 128" fill="#256F4E" stroke="#161F18" stroke-width="3.8" stroke-linecap="round" />
+          </g>
+
+          <!-- 3. Stubby Feet with Cute Rounded Toes -->
+          <g id="feet">
+            <!-- Left Foot -->
+            <path d="M 60 172 L 60 188 C 60 196, 80 196, 80 188 L 81 172 Z" fill="#8CE56C" stroke="#161F18" stroke-width="3.6" stroke-linejoin="round" />
+            <path d="M 66 189 Q 67 185 68 189 M 73 189 Q 74 185 75 189" stroke="#256F4E" stroke-width="2.2" stroke-linecap="round" />
+
+            <!-- Right Foot -->
+            <path d="M 106 172 L 106 188 C 106 196, 126 196, 126 188 L 125 172 Z" fill="#8CE56C" stroke="#161F18" stroke-width="3.6" stroke-linejoin="round" />
+            <path d="M 112 189 Q 113 185 114 189 M 119 189 Q 120 185 121 189" stroke="#256F4E" stroke-width="2.2" stroke-linecap="round" />
+          </g>
+
+          <!-- 4. Pear-Shaped Chubby Dino Head & Body (Organic curves directly from reference) -->
+          <path id="dino-body" d="
+            M 50 62
+            C 36 82, 36 108, 52 128
+            C 44 142, 46 166, 60 178
+            L 126 178
+            C 140 166, 140 138, 134 122
+            C 148 104, 146 66, 130 42
+            C 108 20, 68 30, 50 62 Z
+          " fill="#8CE56C" stroke="#161F18" stroke-width="4" stroke-linejoin="round" />
+
+          <!-- 5. Cream Belly Oval (Showing above and through hoodie) -->
+          <ellipse cx="93" cy="138" rx="28" ry="25" fill="#FFF8DC" stroke="#161F18" stroke-width="3" />
+
+          <!-- 6. Real Streetwear Black Hoodie (Fitted around his torso & belly) -->
+          <g id="black-hoodie">
+            <!-- Left & Right Front Panels with natural cloth curve -->
+            <path d="
+              M 52 126
+              C 45 140, 46 164, 60 176
+              L 78 176
+              C 70 158, 68 142, 74 126
+              C 64 127, 56 126, 52 126 Z
+            " fill="#151820" stroke="#0D1016" stroke-width="3.2" stroke-linejoin="round" />
+
+            <path d="
+              M 134 126
+              C 141 140, 140 164, 126 176
+              L 108 176
+              C 116 158, 118 142, 112 126
+              C 122 127, 130 126, 134 126 Z
+            " fill="#151820" stroke="#0D1016" stroke-width="3.2" stroke-linejoin="round" />
+
+            <!-- Hoodie Collar / Neck Cowl (Natural drape under chin) -->
+            <path d="M 50 118 C 72 132, 114 132, 136 118 C 130 110, 56 110, 50 118 Z" fill="#1D222D" stroke="#0D1016" stroke-width="3" />
+
+            <!-- Pouch pockets on sides -->
+            <path d="M 61 154 L 75 154 L 75 170 L 61 168 Z" fill="#222835" stroke="#323B4E" stroke-width="1.6" />
+            <path d="M 125 154 L 111 154 L 111 170 L 125 168 Z" fill="#222835" stroke="#323B4E" stroke-width="1.6" />
+
+            <!-- Hanging Drawstrings -->
+            <g id="drawstrings">
+              <path d="M 77 126 Q 76 142, 75 152" stroke="#424A5E" stroke-width="2.5" stroke-linecap="round" fill="none" />
+              <circle cx="75" cy="153" r="2.2" fill="#FFF8DC" />
+
+              <path d="M 109 126 Q 110 142, 111 152" stroke="#424A5E" stroke-width="2.5" stroke-linecap="round" fill="none" />
+              <circle cx="111" cy="153" r="2.2" fill="#FFF8DC" />
+            </g>
+          </g>
+
+          <!-- 7. Cute Chubby Face (Identical to reference!) -->
+          <g id="face">
+            <!-- Soft Warm Peach Blush Cheeks -->
+            <ellipse cx="56" cy="94" rx="9" ry="5.5" fill="#FFA563" opacity="0.48" />
+            <ellipse cx="128" cy="94" rx="9" ry="5.5" fill="#FFA563" opacity="0.48" />
+
+            <!-- Wide-Set Round Button Eyes (Interactive group for tracking user typing!) -->
+            <g id="dino-eyes">
+              <!-- Left Eye -->
+              <circle cx="66" cy="82" r="7.2" fill="#161F18" />
+              <circle cx="68.8" cy="79.2" r="2.4" fill="#FFFFFF" />
+              <circle cx="64.5" cy="84" r="1" fill="#FFFFFF" opacity="0.75" />
+
+              <!-- Right Eye -->
+              <circle cx="118" cy="82" r="7.2" fill="#161F18" />
+              <circle cx="120.8" cy="79.2" r="2.4" fill="#FFFFFF" />
+              <circle cx="116.5" cy="84" r="1" fill="#FFFFFF" opacity="0.75" />
+            </g>
+
+            <!-- Cute Chibi Kitty :3 Smile (Interactive ref for talking animation) -->
+            <path
+              id="dino-mouth"
+              d="M 85 91 Q 89.5 97 94 92 Q 98.5 97 103 91"
+              fill="none"
+              stroke="#161F18"
+              stroke-width="3.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </g>
+
+          <!-- 8. Articulated Paws / Arms (Dancing up & down to beat) -->
+          <g id="arms">
+            <!-- Left Arm -->
+            <g id="left-arm">
+              <path d="M 52 124 C 42 132, 44 148, 56 150 C 62 144, 62 136, 56 126 Z" fill="#8CE56C" stroke="#161F18" stroke-width="3.4" stroke-linejoin="round" />
+              <path d="M 44 144 Q 45 147 47 145" stroke="#256F4E" stroke-width="1.8" stroke-linecap="round" />
+            </g>
+
+            <!-- Right Arm (Grooving paw) -->
+            <g id="right-arm">
+              <path d="M 132 124 C 142 132, 140 148, 128 150 C 122 144, 122 136, 128 126 Z" fill="#8CE56C" stroke="#161F18" stroke-width="3.4" stroke-linejoin="round" />
+              <path d="M 140 144 Q 139 147 137 145" stroke="#256F4E" stroke-width="1.8" stroke-linecap="round" />
+            </g>
+          </g>
+
+          <!-- 9. Retro Studio Monitor Headphones (Clickable audio trigger) -->
+          <g id="headphones" class="cursor-pointer" title="Tap to listen to what Dino is hearing!">
+            <!-- Cushioned Headband Arc -->
+            <path d="M 42 66 C 35 20, 149 20, 142 66" fill="none" stroke="#161920" stroke-width="8.5" stroke-linecap="round" />
+            <path d="M 52 46 C 68 30, 116 30, 132 46" fill="none" stroke="#2F3646" stroke-width="3.5" stroke-linecap="round" />
+
+            <!-- Metal Height Adjusters -->
+            <rect x="40" y="60" width="5.5" height="10" rx="2" fill="#B0B6C6" />
+            <rect x="138.5" y="60" width="5.5" height="10" rx="2" fill="#B0B6C6" />
+
+            <!-- Left Earcup -->
+            <g id="left-earcup">
+              <rect x="28" y="55" width="17" height="32" rx="8.5" fill="#151820" stroke="#353D50" stroke-width="2" />
+              <rect x="39" y="58" width="5.5" height="26" rx="2.5" fill="#0C0E13" />
+              <!-- Pulsing Amber Status LED -->
+              <circle cx="36" cy="71" r="3.6" fill="#FF8C38" />
+              <circle cx="36" cy="71" r="1.8" fill="#FFF0D6" />
+            </g>
+
+            <!-- Right Earcup -->
+            <g id="right-earcup">
+              <rect x="139" y="55" width="17" height="32" rx="8.5" fill="#151820" stroke="#353D50" stroke-width="2" />
+              <rect x="139.5" y="58" width="5.5" height="26" rx="2.5" fill="#0C0E13" />
+              <!-- Pulsing Amber Status LED -->
+              <circle cx="148" cy="71" r="3.6" fill="#FF8C38" />
+              <circle cx="148" cy="71" r="1.8" fill="#FFF0D6" />
+            </g>
+          </g>
+        </g>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

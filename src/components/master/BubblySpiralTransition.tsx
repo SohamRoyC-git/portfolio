@@ -1,288 +1,267 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import gsap from "gsap";
+import { ScrollTrigger } from "gsap/dist/ScrollTrigger";
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface BubblySpiralTransitionProps {
-  /** CSS selector of the incoming section */
+  /** Selector for the incoming section that reveals underneath as the spiral opens */
   targetSelector: string;
-  /** Outgoing section background color so the bridge spacer is 100% invisible */
-  fromBg?: string;
-  /** Primary marker ribbon color (Forest Green #1D4A35) */
+  /** Background color of the outgoing section (seamless spacer base) */
+  fromBg: string;
+  /** Primary thick hand-drawn spiral ribbon color (defaults to Forest Green) */
   spiralColor?: string;
-  /** Leading brush-tip / accent edge color */
+  /** Secondary bubbly accent outline color (defaults to Tomato Red) */
   accentColor?: string;
-  /** Optional short label briefly shown at the sealed midpoint */
+  /** Subtle large editorial label shown briefly during the sealed beat */
   label?: string;
+  /** Pin the incoming section at top:0 while the spiral opens so it starts at 0% scrolled */
+  pinOnOpen?: boolean;
 }
 
-/**
- * Hand-Drawn Marker Spiral Portal Transition:
- *  - Close (u: 0 -> 1): A single ~220px-wide rounded Forest Green ribbon coils 2.5 turns
- *    inward from the outer perimeter until it fills the viewport at the center.
- *  - Hold  (u: 1 -> 2): Viewport stays sealed while the incoming section reaches top: 0.
- *  - Open  (u: 2 -> 3): Uncoils outward from the center along the same 2.5-turn spiral.
- */
-export function BubblySpiralTransition({
+const easeInOutQuad = (t: number) =>
+  t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+export const BubblySpiralTransition: React.FC<BubblySpiralTransitionProps> = ({
   targetSelector,
-  fromBg = "#060709",
+  fromBg,
   spiralColor = "#1D4A35",
   accentColor = "#F2462E",
   label,
-}: BubblySpiralTransitionProps) {
-  const spacerRef = useRef<HTMLDivElement>(null);
+  pinOnOpen = true,
+}) => {
+  const triggerRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const spacerEl = spacerRef.current;
-    const targetEl = document.querySelector(targetSelector) as HTMLElement | null;
+    const triggerEl = triggerRef.current;
     const overlayEl = overlayRef.current;
     const canvas = canvasRef.current;
-    if (!spacerEl || !targetEl || !overlayEl || !canvas) return;
+    if (!triggerEl || !overlayEl || !canvas) return;
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    let width = 0;
-    let height = 0;
-    let smoothedU = 0;
-    let lastDrawnU = -1;
+    const scrollerEl =
+      (document.getElementById("app-scroller") as HTMLElement | null) ||
+      (document.querySelector('[data-scroll-container="true"]') as HTMLElement | null) ||
+      undefined;
 
-    const resize = () => {
+    // Deterministic per-portal hand-drawn seed so each transition feels organic & unique
+    let seed = 1.7;
+    const seedSrc = label || targetSelector;
+    for (let i = 0; i < seedSrc.length; i++) {
+      seed += seedSrc.charCodeAt(i) * 0.137;
+    }
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const resizeCanvas = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      canvas.width = width;
-      canvas.height = height;
-      lastDrawnU = -1;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
+    resizeCanvas();
 
     /**
-     * Traces a single continuous 2.5-turn Archimedean spiral between sStart and sEnd
-     * (s = 0 is outer corner, s = 1 is center).
+     * Trace a hand-drawn paper spiral following the viewport's wide aspect ratio
+     * from outer margin (u = 0) inward to the center (u = 1).
      */
-    const strokeMarkerSpiral = (
-      cx: number,
-      cy: number,
-      maxR: number,
-      sStart: number,
-      sEnd: number,
-      spin: number,
+    const traceHandDrawnPaperSpiral = (
+      uEnd: number,
       lineWidth: number,
-      color: string
+      color: string,
+      wobbleScale = 1,
+      angleShift = 0
     ) => {
-      if (Math.abs(sEnd - sStart) < 0.002) return;
-      const turns = 2.5;
-      const steps = 160;
-      const lo = Math.min(sStart, sEnd);
-      const hi = Math.max(sStart, sEnd);
+      if (uEnd <= 0.001) return;
 
-      ctx.strokeStyle = color;
-      ctx.lineWidth = lineWidth;
+      const cx = width * 0.5;
+      const cy = height * 0.5;
+
+      // Wide elliptical/paper-following radii so the outer coil sweeps past all 4 corners
+      const rxMax = width * 0.72;
+      const ryMax = height * 0.72;
+      const turns = 2.75;
+      const totalAngle = turns * Math.PI * 2;
+      const steps = Math.max(48, Math.floor(240 * uEnd));
+
+      ctx.save();
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lineWidth;
 
       ctx.beginPath();
       for (let i = 0; i <= steps; i++) {
-        const s = lo + (hi - lo) * (i / steps);
-        const theta = spin + s * turns * Math.PI * 2;
-        const wobble = Math.sin(s * Math.PI * 9 + spin * 0.5) * 14;
-        const r = Math.max(0, maxR * (1 - s) + wobble * (1 - s));
-        const x = cx + Math.cos(theta) * r;
-        const y = cy + Math.sin(theta) * r;
+        const s = (i / steps) * uEnd;
+        const baseTheta = s * totalAngle + angleShift;
+
+        // Taper organic hand-wobble toward the center so the core seals cleanly
+        const edgeFade = 1 - Math.pow(s, 1.5);
+        const handWobble =
+          (Math.sin(s * 14.3 + seed) * 26 +
+            Math.cos(s * 23.7 + seed * 1.4) * 14 +
+            Math.sin(s * 7.1 - seed * 0.6) * 18) *
+          wobbleScale *
+          edgeFade;
+
+        // Slight off-center drift like a real hand spiraling on paper
+        const driftX = Math.sin(s * 5.2 + seed) * 22 * edgeFade;
+        const driftY = Math.cos(s * 4.7 + seed * 0.8) * 16 * edgeFade;
+
+        const rScale = Math.max(0, 1 - s);
+        const rx = Math.max(0, rxMax * rScale + handWobble);
+        const ry = Math.max(0, ryMax * rScale + handWobble * (height / Math.max(width, 1)));
+
+        const x = cx + driftX + rx * Math.cos(baseTheta);
+        const y = cy + driftY + ry * Math.sin(baseTheta);
+
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
       ctx.stroke();
+      ctx.restore();
     };
 
-    const renderU = (u: number) => {
-      if (u <= 0.004 || u >= 2.996) {
+    const renderFrame = (progress: number) => {
+      ctx.clearRect(0, 0, width, height);
+
+      if (progress <= 0.002 || progress >= 0.998) {
         overlayEl.style.visibility = "hidden";
         if (labelRef.current) labelRef.current.style.opacity = "0";
         return;
       }
 
       overlayEl.style.visibility = "visible";
-      ctx.clearRect(0, 0, width, height);
 
-      const cx = width * 0.5;
-      const cy = height * 0.5;
-      const maxR = Math.hypot(cx, cy) * 1.12;
-      const baseRibbonWidth = Math.max(190, Math.min(270, Math.min(width, height) * 0.28));
+      // Ensure adjacent coils overlap completely at uEnd = 1 with ZERO fade-cheating
+      const baseStroke = Math.max(240, Math.hypot(width, height) * 0.27);
 
-      if (u < 1) {
-        // PHASE 1: Single thick marker ribbon spirals 2.5 turns INWARD from edge to center
-        const p = u;
-        const ease = 0.5 - 0.5 * Math.cos(Math.PI * p);
-        const spin = -Math.PI * 0.35 + ease * 0.45;
-        const markerW = baseRibbonWidth * (0.95 + ease * 0.45);
+      let uEnd = 0;
+      let labelOpacity = 0;
+      let labelScale = 0.96;
 
-        // Leading Tomato Red / Cream brush tip slightly ahead of the Forest Green ribbon
-        strokeMarkerSpiral(
-          cx,
-          cy,
-          maxR,
-          0,
-          Math.min(1, ease + 0.04),
-          spin,
-          markerW * 1.06,
-          accentColor
-        );
-        strokeMarkerSpiral(cx, cy, maxR, 0, ease, spin, markerW, spiralColor);
-
-        if (ease > 0.86) {
-          const fillT = (ease - 0.86) / 0.14;
-          ctx.globalAlpha = fillT;
-          ctx.fillStyle = spiralColor;
-          ctx.fillRect(0, 0, width, height);
-          ctx.globalAlpha = 1;
-        }
-
-        if (labelRef.current) {
-          const a = Math.max(0, (p - 0.72) / 0.28);
-          labelRef.current.style.opacity = a.toFixed(3);
-        }
-      } else if (u <= 2) {
-        // PHASE 2: Sealed
-        ctx.fillStyle = spiralColor;
-        ctx.fillRect(0, 0, width, height);
-        if (labelRef.current) {
-          labelRef.current.style.opacity = "1";
-          labelRef.current.style.transform = "translate(-50%, -50%) scale(1)";
+      if (progress < 0.33) {
+        // Phase 1 (0 -> 0.33): Hand-drawn spiral coils inward over outgoing section
+        uEnd = easeInOutQuad(progress / 0.33);
+      } else if (progress <= 0.69) {
+        // Phase 2 (0.33 -> 0.69): 100% physically sealed by overlapping Forest Green coils
+        uEnd = 1;
+        if (progress >= 0.38 && progress <= 0.64) {
+          const midT = (progress - 0.38) / 0.26;
+          labelOpacity = Math.sin(midT * Math.PI);
+          labelScale = 0.95 + 0.05 * Math.sin(midT * Math.PI);
         }
       } else {
-        // PHASE 3: Uncoils OUTWARD from the center along the 2.5-turn spiral
-        const p = u - 2;
-        const ease = 0.5 - 0.5 * Math.cos(Math.PI * p);
-        const spin = -Math.PI * 0.35 + 0.45 + ease * 0.45;
-        const markerW = baseRibbonWidth * (1.05 + ease * 0.55);
+        // Phase 3 (0.69 -> 1.0): Spiral unwinds from center outward revealing pinned incoming page at 0px
+        const openEase = easeInOutQuad((progress - 0.69) / 0.31);
+        uEnd = 1 - openEase;
+      }
 
-        ctx.fillStyle = spiralColor;
-        ctx.fillRect(0, 0, width, height);
+      // Layer 1: Bubbly accent rim hugging the outer edge & tip of the hand-drawn stroke
+      traceHandDrawnPaperSpiral(
+        Math.min(1, uEnd * 1.025),
+        baseStroke + 22,
+        accentColor,
+        1.06,
+        0.04
+      );
 
-        // Accent spiral rim around the unwinding cutout
-        strokeMarkerSpiral(
-          cx,
-          cy,
-          maxR,
-          Math.max(0, 1 - ease - 0.045),
-          1,
-          spin,
-          markerW * 1.12,
-          accentColor
-        );
+      // Layer 2: Thick Forest Green hand-drawn coil sealing 100% of the viewport naturally
+      traceHandDrawnPaperSpiral(uEnd, baseStroke, spiralColor, 1.0, 0);
 
-        // Carve out from center (s=1) outward toward perimeter (s=0)
-        ctx.globalCompositeOperation = "destination-out";
-        strokeMarkerSpiral(
-          cx,
-          cy,
-          maxR,
-          Math.max(0, 1 - ease),
-          1,
-          spin,
-          markerW,
-          "#000"
-        );
-        if (ease > 0.86) {
-          ctx.globalAlpha = (ease - 0.86) / 0.14;
-          ctx.fillStyle = "#000";
-          ctx.fillRect(0, 0, width, height);
-          ctx.globalAlpha = 1;
-        }
-        ctx.globalCompositeOperation = "source-over";
-
-        if (labelRef.current) {
-          const a = Math.max(0, 1 - p / 0.35);
-          labelRef.current.style.opacity = a.toFixed(3);
-        }
+      if (labelRef.current) {
+        labelRef.current.style.opacity = labelOpacity.toFixed(3);
+        labelRef.current.style.transform = `scale(${labelScale.toFixed(3)})`;
       }
     };
 
-    const scrollerEl = document.getElementById("app-scroller");
+    let pinTrigger: ScrollTrigger | null = null;
+    const targetEl = document.querySelector(targetSelector) as HTMLElement | null;
 
-    const computeTargetU = () => {
-      if (!scrollerEl || scrollerEl.scrollTop < 4 || scrollerEl.className.includes("overflow-hidden")) {
-        return 0;
-      }
-      const vh = window.innerHeight || 1;
-      const spacerTop = spacerEl.getBoundingClientRect().top;
-      const targetTop = targetEl.getBoundingClientRect().top;
+    if (pinOnOpen && targetEl) {
+      pinTrigger = ScrollTrigger.create({
+        trigger: targetEl,
+        scroller: scrollerEl,
+        start: "top top",
+        end: () => `+=${Math.round(window.innerHeight * 0.9)}`,
+        pin: true,
+        pinSpacing: true,
+        anticipatePin: 1,
+        invalidateOnRefresh: true,
+      });
+    }
 
-      // Symmetric ~75vh close (spacerTop: 100vh -> 25vh)
-      if (spacerTop >= vh) {
-        return 0;
-      }
-      if (spacerTop > vh * 0.25) {
-        const p = (vh - spacerTop) / (vh * 0.75);
-        return Math.min(1, Math.max(0, p));
-      }
-      if (targetTop > 0) {
-        return 1.5;
-      }
-      // Smooth ~42vh open as incoming section enters top: 0
-      if (targetTop > -(vh * 0.42)) {
-        const p = (-targetTop) / (vh * 0.42);
-        return 2 + Math.min(1, Math.max(0, p));
-      }
-      return 3;
+    const portalTrigger = ScrollTrigger.create({
+      trigger: triggerEl,
+      scroller: scrollerEl,
+      start: "top bottom",
+      end: () => `+=${Math.round(window.innerHeight * 2.9)}`,
+      scrub: 0.45,
+      invalidateOnRefresh: true,
+      onUpdate: (self) => {
+        renderFrame(self.progress);
+      },
+      onLeave: () => renderFrame(1),
+      onLeaveBack: () => renderFrame(0),
+    });
+
+    const onResize = () => {
+      resizeCanvas();
+      renderFrame(portalTrigger.progress);
     };
+    window.addEventListener("resize", onResize);
 
-    const tick = () => {
-      const targetU = computeTargetU();
-      if (Math.abs(targetU - smoothedU) > 2.4) {
-        smoothedU = targetU;
-      } else {
-        smoothedU += (targetU - smoothedU) * 0.085;
-      }
-
-      if (Math.abs(smoothedU - lastDrawnU) > 0.0006) {
-        lastDrawnU = smoothedU;
-        renderU(smoothedU);
-      }
-    };
-
-    resize();
-    smoothedU = computeTargetU();
-    renderU(smoothedU);
-
-    gsap.ticker.add(tick);
-    window.addEventListener("resize", resize);
+    // Refresh downstream ScrollTriggers after pin-spacer is inserted
+    const rafId = requestAnimationFrame(() => {
+      ScrollTrigger.refresh();
+    });
 
     return () => {
-      gsap.ticker.remove(tick);
-      window.removeEventListener("resize", resize);
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", onResize);
+      portalTrigger.kill();
+      if (pinTrigger) pinTrigger.kill();
     };
-  }, [targetSelector, spiralColor, accentColor]);
+  }, [targetSelector, spiralColor, accentColor, label, pinOnOpen]);
 
   return (
     <>
-      {/* Seamless 100% fromBg spacer (~75svh) */}
+      {/* 100svh seamless spacer matching outgoing section bottom so incoming never peeks during close */}
       <div
-        ref={spacerRef}
+        ref={triggerRef}
         aria-hidden="true"
-        className="pointer-events-none relative w-full h-[75svh]"
+        className="relative w-full h-[100svh] pointer-events-none select-none z-10"
         style={{ backgroundColor: fromBg }}
       />
+
+      {/* Fixed viewport canvas rendering the hand-drawn spiral */}
       <div
         ref={overlayRef}
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-50 overflow-hidden"
+        className="fixed inset-0 z-[90] pointer-events-none select-none flex items-center justify-center"
         style={{ visibility: "hidden" }}
       >
-        <canvas ref={canvasRef} className="block h-full w-full" />
+        <canvas ref={canvasRef} className="block w-full h-full" />
         {label && (
           <div
             ref={labelRef}
-            className="absolute top-1/2 left-1/2 opacity-0 select-none text-center"
-            style={{ transform: "translate(-50%, -50%)" }}
+            className="absolute inset-0 flex items-center justify-center pointer-events-none"
+            style={{ opacity: 0 }}
           >
-            <span
-              className="inline-block rounded-full border border-[#FAF5EB]/25 bg-[#060709]/25 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.28em] text-[#FAF5EB] backdrop-blur-sm"
-              style={{ fontFamily: "var(--font-space-mono), monospace" }}
-            >
+            <span className="font-sans font-black text-base sm:text-xl md:text-2xl uppercase tracking-[0.28em] text-[#EEE5D4] drop-shadow-sm">
               {label}
             </span>
           </div>
@@ -290,4 +269,4 @@ export function BubblySpiralTransition({
       </div>
     </>
   );
-}
+};

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Model Tester</title>
+  <style>
+    body { margin: 0; background: #111; overflow: hidden; }
+    canvas { width: 100vw; height: 100vh; display: block; }
+    #info { position: absolute; top: 10px; left: 10px; color: #fff; font-family: monospace; font-size: 14px; background: rgba(0,0,0,0.7); padding: 10px; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/node_modules/three/build/three.module.js",
+        "three/addons/": "/node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="info">Loading models...</div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+
+    const info = document.getElementById('info');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1a1a1a);
+
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 1.5, 3);
+    camera.lookAt(0, 0.5, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    document.body.appendChild(renderer.domElement);
+
+    const ambient = new THREE.AmbientLight(0xffffff, 1.5);
+    scene.add(ambient);
+
+    const dir = new THREE.DirectionalLight(0xffffff, 2);
+    dir.position.set(2, 4, 3);
+    scene.add(dir);
+
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('/draco/gltf/');
+
+    const loader = new GLTFLoader();
+    loader.setDRACOLoader(dracoLoader);
+
+    const results = {};
+
+    async function loadModel(name, path) {
+      return new Promise((resolve, reject) => {
+        loader.load(path, (gltf) => {
+          const bbox = new THREE.Box3().setFromObject(gltf.scene);
+          const size = new THREE.Vector3();
+          bbox.getSize(size);
+          const center = new THREE.Vector3();
+          bbox.getCenter(center);
+          results[name] = {
+            size: { x: size.x, y: size.y, z: size.z },
+            center: { x: center.x, y: center.y, z: center.z },
+            min: { x: bbox.min.x, y: bbox.min.y, z: bbox.min.z },
+            max: { x: bbox.max.x, y: bbox.max.y, z: bbox.max.z },
+            children: gltf.scene.children.length
+          };
+          resolve(gltf.scene);
+        }, undefined, (err) => {
+          results[name] = { error: err.message || String(err) };
+          reject(err);
+        });
+      });
+    }
+
+    try {
+      const [kb, hp, ctrl, tbl, comp] = await Promise.all([
+        loadModel('keyboard', '/models/keyboard.gltf'),
+        loadModel('headphones', '/models/headphones.gltf'),
+        loadModel('controller', '/models/controller.glb'),
+        loadModel('table', '/models/table.gltf'),
+        loadModel('computer', '/models/computer.glb')
+      ]);
+
+      // Add to scene with offsets to see all of them
+      kb.position.set(0, 0, 0);
+      scene.add(kb);
+
+      hp.position.set(-1, 0, 0);
+      scene.add(hp);
+
+      ctrl.position.set(1, 0, 0);
+      scene.add(ctrl);
+
+      info.innerHTML = `<pre>${JSON.stringify(results, null, 2)}</pre>`;
+      window.__MODEL_RESULTS__ = results;
+    } catch (e) {
+      info.innerHTML = "Error: " + e.message;
+      window.__MODEL_RESULTS__ = { error: e.message };
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
+

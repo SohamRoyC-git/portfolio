@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Isometric Console Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background-color: #070709;
+      margin: 0;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
+    }
+
+    /* True Isometric 3D Space */
+    .iso-stage {
+      perspective: 1200px;
+      perspective-origin: 50% 40%;
+    }
+
+    .iso-deck {
+      transform-style: preserve-3d;
+      transform: rotateX(54.7deg) rotateZ(-35deg);
+      transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Ambient Underglow */
+    .underglow-base {
+      box-shadow: 
+        0 0 50px 15px rgba(255, 122, 0, 0.45),
+        0 0 100px 30px rgba(255, 90, 0, 0.25),
+        0 25px 60px rgba(0, 0, 0, 0.95);
+    }
+
+    /* Dot Matrix Texture */
+    .led-dot-grid {
+      background-color: #1a0800;
+      background-image: radial-gradient(#ffaa00 1.5px, transparent 1.5px), radial-gradient(#ff7700 1px, #140500 1px);
+      background-size: 14px 14px;
+      background-position: 0 0, 7px 7px;
+    }
+
+    /* Elevated 3D Node Card */
+    .node-card {
+      transform-style: preserve-3d;
+      transform: translateZ(16px);
+      transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 
+        0 12px 24px -4px rgba(0, 0, 0, 0.8),
+        0 4px 8px rgba(0, 0, 0, 0.6),
+        inset 0 1px 1px rgba(255, 255, 255, 0.15);
+    }
+
+    .node-card:hover, .node-card.active {
+      transform: translateZ(24px);
+      box-shadow: 
+        0 20px 35px -6px rgba(0, 0, 0, 0.9),
+        0 0 20px rgba(255, 122, 0, 0.35),
+        inset 0 1px 1px rgba(255, 255, 255, 0.25);
+    }
+
+    /* Circuit floor traces */
+    .pcb-circuit-floor {
+      background-image: 
+        linear-gradient(to right, rgba(255, 130, 0, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 130, 0, 0.08) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+  </style>
+</head>
+<body class="w-screen h-screen flex flex-col items-center justify-between text-white select-none">
+
+  <!-- Top Pill -->
+  <div class="w-full pt-12 px-6 flex items-center justify-between z-20">
+    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/70 border border-white/10 backdrop-blur-md">
+      <span class="w-2 h-2 rounded-full bg-[#ff7a00] animate-pulse"></span>
+      <span class="text-[10px] font-mono uppercase tracking-[0.2em] text-white/90">
+        System Architecture : Academic Core
+      </span>
+    </div>
+    <div class="text-[11px] font-mono text-white/50 tracking-widest">[ 01 / 04 ]</div>
+  </div>
+
+  <!-- The 3D Isometric Viewport (~80% of screen) -->
+  <div class="w-full flex-1 relative flex items-center justify-center iso-stage overflow-visible">
+
+    <!-- Floor PCB Ambient Pattern -->
+    <div class="absolute w-[500px] h-[500px] rounded-full pcb-circuit-floor opacity-40 pointer-events-none"
+         style="transform: rotateX(54.7deg) rotateZ(-35deg) translateZ(-60px);"></div>
+
+    <!-- The Isometric Console Deck -->
+    <div class="relative w-[340px] h-[440px] iso-deck">
+
+      <!-- LAYER 1: Illuminated Dot-Matrix LED Base -->
+      <div class="absolute inset-0 rounded-[28px] led-dot-grid border-2 border-[#ff7a00]/60 underglow-base"
+           style="transform: translateZ(0px);"></div>
+
+      <!-- LAYER 2: Machined Dark Titanium Chassis -->
+      <div class="absolute inset-[8px] rounded-[22px] bg-[#14161b] border border-white/10"
+           style="transform: translateZ(12px); box-shadow: inset 0 2px 4px rgba(255,255,255,0.1), 0 10px 20px rgba(0,0,0,0.8);">
+
+        <!-- Left Speaker/Vent Gills -->
+        <div class="absolute left-[-6px] top-1/2 -translate-y-1/2 flex flex-col gap-1.5 opacity-60">
+          <div class="w-1.5 h-3 bg-black/80 rounded-r-sm"></div>
+          <div class="w-1.5 h-3 bg-black/80 rounded-r-sm"></div>
+          <div class="w-1.5 h-3 bg-black/80 rounded-r-sm"></div>
+          <div class="w-1.5 h-3 bg-black/80 rounded-r-sm"></div>
+        </div>
+
+        <!-- Right Side Laser Etching -->
+        <div class="absolute right-[-14px] top-1/3 -rotate-90 origin-right text-[7px] font-mono tracking-[0.25em] text-white/30 uppercase">
+          Soham Roychowdhury · Creed Engine
+        </div>
+
+        <!-- LAYER 3: Recessed Obsidian Glass Surface -->
+        <div class="absolute inset-[10px] rounded-[18px] bg-[#0c0d11] border border-[#ff7a00]/80 overflow-hidden flex flex-col justify-between p-3.5"
+             style="box-shadow: inset 0 0 25px rgba(255, 122, 0, 0.15), inset 0 2px 8px rgba(0,0,0,0.9);">
+
+          <!-- Screen Grid Background -->
+          <div class="absolute inset-0 opacity-15 pointer-events-none"
+               style="background-image: radial-gradient(circle, #fff 1px, transparent 1px); background-size: 16px 16px;"></div>
+
+          <!-- SVG Connector Lines (Drawn directly in 2D on the screen surface) -->
+          <svg class="absolute inset-0 w-full h-full pointer-events-none stroke-white/40 fill-none" style="filter: drop-shadow(0 0 3px rgba(255,255,255,0.6));">
+            <!-- Path from Center to Satellite 1 -->
+            <path d="M 152 140 L 75 140 L 75 75" stroke-width="2" stroke-dasharray="4 2"></path>
+            <circle cx="75" cy="75" r="3.5" fill="#ff7a00"></circle>
+
+            <!-- Path from Center to Satellite 2 -->
+            <path d="M 152 140 L 230 140 L 230 75" stroke-width="2" stroke-dasharray="4 2"></path>
+            <circle cx="230" cy="75" r="3.5" fill="#ff7a00"></circle>
+
+            <!-- Path from Center to Satellite 3 -->
+            <path d="M 152 230 L 75 230 L 75 275" stroke-width="2" stroke-dasharray="4 2"></path>
+            <circle cx="75" cy="275" r="3.5" fill="#ff7a00"></circle>
+
+            <!-- Path from Center to Satellite 4 -->
+            <path d="M 152 230 L 230 230 L 230 275" stroke-width="2" stroke-dasharray="4 2"></path>
+            <circle cx="230" cy="275" r="3.5" fill="#ff7a00"></circle>
+          </svg>
+
+          <!-- Top Satellite Row -->
+          <div class="relative z-10 flex justify-between gap-2.5">
+            <div class="node-card flex-1 bg-[#1a1c23] border border-white/10 rounded-xl p-2.5">
+              <div class="h-1 w-full bg-[#38bdf8] rounded-full mb-1.5"></div>
+              <div class="text-[9px] font-bold text-white tracking-tight">Neural Arch</div>
+              <div class="text-[7.5px] text-white/50 font-mono mt-0.5">Optimized v4</div>
+            </div>
+            <div class="node-card flex-1 bg-[#1a1c23] border border-white/10 rounded-xl p-2.5">
+              <div class="h-1 w-full bg-[#f59e0b] rounded-full mb-1.5"></div>
+              <div class="text-[9px] font-bold text-white tracking-tight">Comp Algebra</div>
+              <div class="text-[7.5px] text-white/50 font-mono mt-0.5">High-Speed Core</div>
+            </div>
+          </div>
+
+          <!-- Main Center Card (The Academic Core) -->
+          <div class="relative z-10 node-card active bg-[#21242d] border border-white/15 rounded-xl p-3 my-auto mx-1">
+            <div class="h-1.5 w-full bg-gradient-to-r from-[#ff7a00] to-[#ffa726] rounded-full mb-2"></div>
+            <div class="flex items-center justify-between">
+              <div class="text-xs font-bold text-white tracking-tight">Academic Core</div>
+              <span class="px-1.5 py-0.5 rounded-full bg-[#ff7a00]/20 border border-[#ff7a00]/40 text-[7px] font-mono text-[#ff9922] font-semibold">
+                ACTIVE
+              </span>
+            </div>
+            <div class="text-[9px] text-white/70 mt-1 font-medium leading-tight">
+              Netaji Subhash Eng. College
+            </div>
+            <div class="text-[7.5px] text-white/40 font-mono mt-0.5">
+              B.Tech AI & ML (2024–2028)
+            </div>
+          </div>
+
+          <!-- Bottom Satellite Row -->
+          <div class="relative z-10 flex justify-between gap-2.5">
+            <div class="node-card flex-1 bg-[#1a1c23] border border-white/10 rounded-xl p-2.5">
+              <div class="h-1 w-full bg-[#10b981] rounded-full mb-1.5"></div>
+              <div class="text-[9px] font-bold text-white tracking-tight">Convergence</div>
+              <div class="text-[7.5px] text-[#10b981] font-mono font-bold mt-0.5">99.4% Valid</div>
+            </div>
+            <div class="node-card flex-1 bg-[#1a1c23] border border-white/10 rounded-xl p-2.5">
+              <div class="h-1 w-full bg-[#a855f7] rounded-full mb-1.5"></div>
+              <div class="text-[9px] font-bold text-white tracking-tight">Telemetry</div>
+              <div class="text-[7.5px] text-white/50 font-mono mt-0.5">Live 100%</div>
+            </div>
+          </div>
+
+          <!-- Animated Bottom Progress Track (Saving Assembly / System Verification) -->
+          <div class="relative z-10 w-full bg-black/60 rounded-full h-3 border border-white/10 p-0.5 flex items-center mt-1">
+            <div class="h-full bg-gradient-to-r from-[#ff5500] to-[#ffaa00] rounded-full w-[94%] shadow-[0_0_10px_#ff7a00]"></div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Bottom Minimal Status Bar -->
+  <div class="w-full pb-8 px-6 z-20 flex flex-col items-center gap-3">
+    <div class="w-full max-w-sm text-center">
+      <h3 class="text-white font-semibold text-base tracking-tight leading-snug">
+        Netaji Subhash Engineering College
+      </h3>
+      <p className="text-white/60 text-xs mt-1 leading-relaxed">
+        B.Tech in Artificial Intelligence & Machine Learning (2024–2028)
+      </p>
+    </div>
+
+    <!-- Quick Station Navigation Pills -->
+    <div class="flex items-center gap-1.5 p-1 rounded-full bg-black/60 border border-white/10 backdrop-blur-xl shadow-2xl">
+      <button class="px-3.5 py-1 rounded-full text-[10px] font-semibold bg-white text-black shadow-lg">Academic</button>
+      <button class="px-3.5 py-1 rounded-full text-[10px] font-medium text-white/60">European Ops</button>
+      <button class="px-3.5 py-1 rounded-full text-[10px] font-medium text-white/60">Localization</button>
+      <button class="px-3.5 py-1 rounded-full text-[10px] font-medium text-white/60">Heritage</button>
+    </div>
+  </div>
+
+</body>
+</html>
+

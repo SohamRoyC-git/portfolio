@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body {
+      background: #120408;
+      color: #FFFDF8;
+      margin: 0;
+      padding: 60px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      font-family: sans-serif;
+    }
+    .headline-wrap {
+      width: 780px;
+      max-width: 95vw;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .signature-svg {
+      width: 100%;
+      height: auto;
+      overflow: visible;
+      filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.9));
+    }
+    .subtext {
+      font-family: "Helvetica Compressed", sans-serif;
+      font-size: 76px;
+      letter-spacing: 0.03em;
+      line-height: 0.85;
+      color: #EAD7C0;
+      text-transform: uppercase;
+      margin-top: -8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .caret {
+      display: inline-block;
+      width: 10px;
+      height: 0.75em;
+      background: #FF8C38;
+      margin-left: 8px;
+      vertical-align: middle;
+      animation: blink 0.8s infinite;
+    }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+</head>
+<body>
+  <div class="headline-wrap">
+    <svg id="sig-svg" class="signature-svg" viewBox="5 33 611 155">
+      <path id="path-lets" fill="#FFFDF8" stroke="#FFFDF8" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+      <path id="path-build" fill="#FFFDF8" stroke="#FFFDF8" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+    <div class="subtext">
+      <span id="typed-text"></span><span class="caret" id="caret" style="display:none;"></span>
+    </div>
+  </div>
+
+  <script>
+    async function init() {
+      const res = await fetch("clean_words.json");
+      const data = await res.json();
+      const pLets = document.getElementById("path-lets");
+      const pBuild = document.getElementById("path-build");
+      const typedEl = document.getElementById("typed-text");
+      const caret = document.getElementById("caret");
+
+      pLets.setAttribute("d", data.dLets);
+      pBuild.setAttribute("d", data.dBuild);
+
+      const lenLets = pLets.getTotalLength();
+      const lenBuild = pBuild.getTotalLength();
+
+      console.log("lenLets:", lenLets, "lenBuild:", lenBuild);
+
+      pLets.style.strokeDasharray = lenLets;
+      pLets.style.strokeDashoffset = lenLets;
+      pLets.style.fillOpacity = "0";
+
+      pBuild.style.strokeDasharray = lenBuild;
+      pBuild.style.strokeDashoffset = lenBuild;
+      pBuild.style.fillOpacity = "0";
+
+      function playAnimation() {
+        gsap.set(pLets, { strokeDashoffset: lenLets, fillOpacity: 0 });
+        gsap.set(pBuild, { strokeDashoffset: lenBuild, fillOpacity: 0 });
+        typedEl.textContent = "";
+        caret.style.display = "none";
+
+        const tl = gsap.timeline({
+          onComplete: () => {
+            const fullText = "SOMETHING REAL.";
+            let idx = 1;
+            typedEl.textContent = fullText.slice(0, 1);
+            caret.style.display = "inline-block";
+            const timer = setInterval(() => {
+              idx++;
+              typedEl.textContent = fullText.slice(0, idx);
+              if (idx >= fullText.length) {
+                clearInterval(timer);
+                caret.style.display = "none";
+              }
+            }, 70);
+          }
+        });
+
+        // 1. Slow, deliberate stroke flow for "Let's" (~1.4s)
+        tl.to(pLets, {
+          strokeDashoffset: 0,
+          duration: 1.4,
+          ease: "power1.inOut"
+        });
+        tl.to(pLets, {
+          fillOpacity: 1,
+          duration: 0.35,
+          ease: "power1.out"
+        }, "<65%");
+
+        // Pen lift pause
+        tl.to({}, { duration: 0.25 });
+
+        // 2. Slow, deliberate stroke flow for "Build" (~1.4s)
+        tl.to(pBuild, {
+          strokeDashoffset: 0,
+          duration: 1.4,
+          ease: "power1.inOut"
+        });
+        tl.to(pBuild, {
+          fillOpacity: 1,
+          duration: 0.35,
+          ease: "power1.out"
+        }, "<65%");
+      }
+
+      playAnimation();
+      window.__replay = playAnimation;
+    }
+
+    init();
+  </script>
+</body>
+</html>

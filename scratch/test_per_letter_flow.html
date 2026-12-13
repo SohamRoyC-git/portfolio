@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body {
+      background: #120408;
+      color: #FFFDF8;
+      margin: 0;
+      padding: 60px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      font-family: sans-serif;
+    }
+    .headline-wrap {
+      width: 720px;
+      max-width: 95vw;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .signature-svg {
+      width: 100%;
+      height: auto;
+      overflow: visible;
+      filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.9));
+    }
+    .subtext {
+      font-family: "Helvetica Compressed", sans-serif;
+      font-size: 72px;
+      letter-spacing: 0.03em;
+      line-height: 0.85;
+      color: #EAD7C0;
+      text-transform: uppercase;
+      margin-top: -12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .caret {
+      display: inline-block;
+      width: 10px;
+      height: 0.75em;
+      background: #FF8C38;
+      margin-left: 8px;
+      vertical-align: middle;
+      animation: blink 0.8s infinite;
+    }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+</head>
+<body>
+  <div class="headline-wrap">
+    <svg id="sig-svg" class="signature-svg" viewBox="5 23 619 155"></svg>
+    <div class="subtext">
+      <span id="typed-text"></span><span class="caret" id="caret" style="display:none;"></span>
+    </div>
+  </div>
+
+  <script>
+    async function init() {
+      const res = await fetch("calligraphy_data.json");
+      const data = await res.json();
+      const svg = document.getElementById("sig-svg");
+      const typedEl = document.getElementById("typed-text");
+      const caret = document.getElementById("caret");
+
+      const pathEls = [];
+
+      data.letters.forEach((l, idx) => {
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", l.d);
+        path.setAttribute("fill", "#FFFDF8");
+        path.setAttribute("stroke", "#FFFDF8");
+        path.setAttribute("stroke-width", "1.5");
+        path.setAttribute("stroke-linecap", "round");
+        path.setAttribute("stroke-linejoin", "round");
+        path.dataset.char = l.char;
+        path.dataset.word = l.word;
+        svg.appendChild(path);
+
+        const len = path.getTotalLength();
+        path.style.strokeDasharray = len;
+        path.style.strokeDashoffset = len;
+        path.style.fillOpacity = "0";
+
+        pathEls.push({ el: path, len, char: l.char, word: l.word });
+      });
+
+      function playAnimation() {
+        // Reset
+        pathEls.forEach(p => {
+          gsap.set(p.el, { strokeDashoffset: p.len, fillOpacity: 0 });
+        });
+        typedEl.textContent = "";
+        caret.style.display = "none";
+
+        const tl = gsap.timeline({
+          onComplete: () => {
+            // Typewriter for SOMETHING REAL.
+            const fullText = "SOMETHING REAL.";
+            let idx = 1;
+            typedEl.textContent = fullText.slice(0, 1);
+            caret.style.display = "inline-block";
+            const timer = setInterval(() => {
+              idx++;
+              typedEl.textContent = fullText.slice(0, idx);
+              if (idx >= fullText.length) {
+                clearInterval(timer);
+                caret.style.display = "none";
+              }
+            }, 70);
+          }
+        });
+
+        // Durations per letter
+        const letterDurations = {
+          "L": 0.46,
+          "e": 0.22,
+          "t": 0.24,
+          "'": 0.14,
+          "s": 0.22,
+          "B": 0.48,
+          "u": 0.22,
+          "i": 0.20,
+          "l": 0.26,
+          "d": 0.30
+        };
+
+        pathEls.forEach((p, idx) => {
+          const dur = letterDurations[p.char] || 0.24;
+          const isFirstInBuild = p.word === "build" && pathEls[idx - 1]?.word === "lets";
+
+          // Stroke drawing
+          tl.to(p.el, {
+            strokeDashoffset: 0,
+            duration: dur,
+            ease: "power1.inOut"
+          }, isFirstInBuild ? "+=0.22" : ">");
+
+          // Simultaneous soft fill bloom as the letter completes
+          tl.to(p.el, {
+            fillOpacity: 1,
+            duration: 0.18,
+            ease: "power1.out"
+          }, "<80%");
+        });
+      }
+
+      playAnimation();
+      window.__replay = playAnimation;
+    }
+
+    init();
+  </script>
+</body>
+</html>
+

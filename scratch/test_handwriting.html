@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    @font-face {
+      font-family: "Citadel Script Std";
+      src: url("file:///c:/Users/roych/OneDrive/Documents/Portfolio Web/public/fonts/CitadelScriptStd.otf") format("opentype");
+    }
+    body {
+      background: #120408;
+      color: #FFFDF8;
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .signature-container {
+      display: inline-flex;
+      align-items: baseline;
+      font-family: "Citadel Script Std", cursive;
+      font-size: 110px;
+      line-height: 0.8;
+      position: relative;
+      user-select: none;
+    }
+    .glyph {
+      display: inline-block;
+      position: relative;
+      overflow: hidden;
+      clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
+      will-change: clip-path, opacity, transform;
+    }
+    .space {
+      width: 0.35em;
+      display: inline-block;
+    }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+</head>
+<body>
+  <div class="signature-container" id="signature">
+    <!-- Letters of Let's Build -->
+  </div>
+
+  <script>
+    const text = "Let's Build";
+    const container = document.getElementById("signature");
+    
+    // Create individual cursive glyphs
+    const glyphs = [];
+    for (let i = 0; i < text.length; i++) {
+      const char = text[i];
+      if (char === ' ') {
+        const space = document.createElement("span");
+        space.className = "space";
+        container.appendChild(space);
+      } else {
+        const span = document.createElement("span");
+        span.className = "glyph";
+        span.textContent = char;
+        container.appendChild(span);
+        glyphs.push({ el: span, char: char });
+      }
+    }
+
+    // Sequenced cursive pen strokes:
+    // Angled wipe along handwriting slant: polygon(0 0, 100% 0, 100% 100%, 0 100%) with custom slant
+    const tl = gsap.timeline({ repeat: -1, repeatDelay: 1 });
+
+    glyphs.forEach((g, index) => {
+      // Natural stroke duration based on letter complexity
+      let dur = 0.22;
+      if (g.char === 'L') dur = 0.42;
+      else if (g.char === 'B') dur = 0.45;
+      else if (g.char === "'") dur = 0.12;
+      else if (g.char === 'd') dur = 0.28;
+
+      tl.to(g.el, {
+        clipPath: "polygon(-20% 0%, 120% 0%, 120% 120%, -20% 120%)",
+        duration: dur,
+        ease: "power1.inOut",
+      });
+
+      // Subtle pen lift between "Let's" and "Build"
+      if (g.char === 's') {
+        tl.to({}, { duration: 0.18 }); // pen lift pause
+      }
+    });
+  </script>
+</body>
+</html>

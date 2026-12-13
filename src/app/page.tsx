@@ -117,30 +117,12 @@ export default function Home() {
       gsap.ticker.lagSmoothing(0);
     }
 
-    // Hero Monolithic Exit: Cleans out the canvas completely before Statement plays (Desktop + Mobile)
-    const mm = gsap.matchMedia();
-    mm.add("(min-width: 768px)", () => {
-      gsap.to("#hero-wrapper", {
-        scale: 0.94,
-        yPercent: -12,
-        opacity: 0,
-        ease: "power2.inOut",
-        scrollTrigger: {
-          trigger: "#monument-statement",
-          start: "top bottom",
-          end: "top top",
-          scrub: 0.4,
-        },
-      });
-    });
-
     const timeout = setTimeout(() => {
       ScrollTrigger.refresh();
     }, 250);
 
     return () => {
       clearTimeout(timeout);
-      mm.revert();
       if (tickerCallback) gsap.ticker.remove(tickerCallback);
       if (lenisRef.current) {
         lenisRef.current.destroy();
@@ -348,7 +330,8 @@ export default function Home() {
             fromBg="#060709"
             spiralColor="#1D4A35"
             accentColor="#F2462E"
-            label="FOUNDATIONS // 01"
+            label="FOUNDATIONS"
+            pinOnOpen={true}
           />
 
           {/* Movement 02: Educational & Professional Foundations (Creed Monoliths) */}
@@ -360,7 +343,8 @@ export default function Home() {
             fromBg="#EEE5D4"
             spiralColor="#1D4A35"
             accentColor="#EEE5D4"
-            label="SELECTED WORKS // 02"
+            label="SELECTED WORKS"
+            pinOnOpen={false}
           />
 
           {/* Movement 03: Selected Commissions Showcase (Forge Automotive Split-Screen) */}
@@ -372,7 +356,8 @@ export default function Home() {
             fromBg="#2D0A12"
             spiralColor="#1D4A35"
             accentColor="#F2462E"
-            label="TECH STACK // 03"
+            label="TECH STACK"
+            pinOnOpen={true}
           />
 
           {/* Movement 03: Architectural Bento Matrix & Live Code */}
@@ -384,7 +369,8 @@ export default function Home() {
             fromBg="#EEE5D4"
             spiralColor="#1D4A35"
             accentColor="#EEE5D4"
-            label="INITIATE // 04"
+            label="INITIATE"
+            pinOnOpen={true}
           />
 
           {/* Movement 04: The Initiation Terminal */}

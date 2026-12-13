@@ -342,6 +342,12 @@ export default function Home() {
             <div id="hero-wrapper" className="relative w-full z-30 md:z-10 overflow-x-clip md:sticky md:top-0 md:h-[100svh] will-change-[transform,opacity]">
               <MonumentalHero onExplore={() => handleNavigate("monument-statement")} onConnect={() => handleNavigate("monument-terminal")} />
             </div>
+            <BubblySpiralTransition
+              targetSelector="#monument-statement"
+              spiralColor="#1D4A35"
+              accentColor="#F2462E"
+              label="MANIFESTO // 00"
+            />
             <KineticStatement />
           </div>
 

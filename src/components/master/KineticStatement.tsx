@@ -86,28 +86,11 @@ export const KineticStatement: React.FC = memo(() => {
     mm.add("(min-width: 768px)", () => {
       const statementLines = headlineRef.current?.querySelectorAll(".statement-line");
 
-      // 1. Entrance Ascent: The deep dramatic ellipse rises from below until its apex
-      // touches the absolute top edge of the screen (y = 0) at the exact moment the stage pins at top top.
+      // Entrance is handled cleanly by BubblySpiralTransition (no ellipse clip-path dome)
       if (stageRef.current) {
-        gsap.fromTo(
-          stageRef.current,
-          { clipPath: "ellipse(70% 166% at 50% 266%)" },
-          {
-            clipPath: "ellipse(70% 166% at 50% 166%)",
-            ease: "power1.inOut",
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: "top bottom",
-              end: "top top",
-              scrub: 0.5,
-            },
-          }
-        );
+        gsap.set(stageRef.current, { clearProps: "clipPath" });
       }
 
-      // 2. Pinned Stage Timeline:
-      // While pinned at the top, scrolling first expands the curved shoulders to fill
-      // into a full rectangle, then continues scrolling reveals the statement text upwards!
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: sectionRef.current,
@@ -116,21 +99,6 @@ export const KineticStatement: React.FC = memo(() => {
           scrub: 0.4,
         },
       });
-
-      // Step 2A (0.0 -> 0.35): Now that the apex has reached the top, continuing to scroll
-      // expands the curved shoulders into the top corners, smoothly transforming into a full rectangle!
-      if (stageRef.current) {
-        tl.fromTo(
-          stageRef.current,
-          { clipPath: "ellipse(70% 166% at 50% 166%)" },
-          {
-            clipPath: "ellipse(150% 150% at 50% 50%)",
-            ease: "power2.inOut",
-            duration: 0.35,
-          },
-          0
-        );
-      }
 
       // Step 2B (0.35 -> 1.0): With the stage now a 100% full rectangle,
       // continuing to scroll triggers the upward reveal of dividers and text!

@@ -7,7 +7,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 gsap.registerPlugin(ScrollTrigger);
 
 interface BubblySpiralTransitionProps {
-  /** CSS selector of the incoming section whose top-edge entry drives this spiral */
+  /** CSS selector of the incoming section whose top-edge entry drives this transition */
   targetSelector: string;
   /** Primary spiral fill color (e.g. Forest Green #1D4A35) */
   spiralColor?: string;
@@ -18,10 +18,11 @@ interface BubblySpiralTransitionProps {
 }
 
 /**
- * Scroll-scrubbed, zero-layout-height bubbly 2D spiral portal transition.
- *  - Progress 0.00 -> 0.36: Rounded spiral arms coil inward from the perimeter to seal the screen.
- *  - Progress 0.36 -> 0.64: Screen stays sealed while the incoming section scrolls cleanly to top: 0.
- *  - Progress 0.64 -> 1.00: Spiral arms unwind outward from the center to reveal the new section.
+ * Scroll-scrubbed bubbly 2D spiral portal transition.
+ * Range: `start: "top 100%"`, `end: "top -35%"` (135vh total):
+ *  - 0.00 -> 0.26: Bubbly 7-lobe spiral coils inward to seal the viewport before the incoming section enters the center.
+ *  - 0.26 -> 0.74: Viewport stays 100% sealed while the incoming section scrolls cleanly to top <= 0.
+ *  - 0.74 -> 1.00: Bubbly 7-lobe spiral unwinds outward from the center, revealing ONLY the new section.
  */
 export function BubblySpiralTransition({
   targetSelector,
@@ -55,41 +56,32 @@ export function BubblySpiralTransition({
       canvas.height = Math.round(height * dpr);
     };
 
-    const drawSpiralArms = (
+    const drawBubblyRing = (
       cx: number,
       cy: number,
-      innerR: number,
-      outerR: number,
-      spin: number,
-      armWidth: number,
+      baseR: number,
+      angleOffset: number,
+      wobbleAmp: number,
+      lobes: number,
       color: string
     ) => {
-      const arms = 3;
-      const turns = 1.65;
-      const maxTheta = turns * Math.PI * 2;
-      const steps = 64;
-
-      ctx.strokeStyle = color;
-      ctx.lineWidth = Math.max(2, armWidth);
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-
-      for (let a = 0; a < arms; a++) {
-        const armOffset = (a * Math.PI * 2) / arms + spin;
-        ctx.beginPath();
-        for (let i = 0; i <= steps; i++) {
-          const u = i / steps;
-          const theta = u * maxTheta + armOffset;
-          // Bubbly organic undulation along the spiral coil
-          const bubble = Math.sin(u * Math.PI * 4 + spin * 1.5) * (armWidth * 0.08);
-          const r = Math.max(0, innerR + (outerR - innerR) * u + bubble);
-          const x = cx + Math.cos(theta) * r;
-          const y = cy + Math.sin(theta) * r;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
+      if (baseR <= 1) return;
+      ctx.beginPath();
+      const steps = 96;
+      for (let i = 0; i <= steps; i++) {
+        const t = (i / steps) * Math.PI * 2;
+        const bubble =
+          Math.sin(t * lobes + angleOffset) * wobbleAmp +
+          Math.cos(t * (lobes - 2) - angleOffset * 1.4) * (wobbleAmp * 0.45);
+        const r = Math.max(0, baseR + bubble);
+        const x = cx + Math.cos(t) * r;
+        const y = cy + Math.sin(t) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
       }
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
     };
 
     const render = (rawP: number) => {
@@ -107,67 +99,71 @@ export function BubblySpiralTransition({
 
       const cx = width * 0.5;
       const cy = height * 0.5;
-      const maxR = Math.hypot(cx, cy) * 1.15;
+      const maxR = Math.hypot(cx, cy) * 1.18;
 
-      if (rawP < 0.36) {
-        // PHASE 1: Bubbly spiral arms coil INWARD from the perimeter to seal the screen
-        const t = Math.min(1, Math.max(0, (rawP - 0.01) / 0.35));
-        const ease = 1 - Math.pow(1 - t, 2.6);
+      if (rawP < 0.26) {
+        // PHASE 1: Bubbly spiral closes inward from outer perimeter
+        const t = Math.min(1, Math.max(0, (rawP - 0.01) / 0.25));
+        const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
-        const innerR = maxR * (1 - ease);
-        const armWidth = 42 + ease * (maxR * 0.58);
-        const spin = ease * Math.PI * 1.9;
+        ctx.fillStyle = spiralColor;
+        ctx.fillRect(0, 0, width, height);
 
-        // Trailing accent spiral slightly behind the main Forest Green coil
-        drawSpiralArms(
-          cx,
-          cy,
-          Math.max(0, innerR - 14),
-          maxR * 1.25,
-          spin - 0.25,
-          armWidth * 0.92,
-          accentColor
-        );
-        drawSpiralArms(cx, cy, innerR, maxR * 1.25, spin, armWidth, spiralColor);
-      } else if (rawP <= 0.64) {
-        // PHASE 2: Screen is 100% sealed while incoming section settles into top: 0
+        const holeR = maxR * (1 - ease);
+        const spin = ease * Math.PI * 2.2;
+        const wobble = Math.sin(ease * Math.PI) * Math.min(width, height) * 0.085;
+
+        if (holeR > 8) {
+          drawBubblyRing(
+            cx,
+            cy,
+            holeR + Math.max(18, wobble * 0.9),
+            spin + 0.6,
+            wobble * 1.15,
+            7,
+            accentColor
+          );
+        }
+
+        ctx.globalCompositeOperation = "destination-out";
+        drawBubblyRing(cx, cy, holeR, spin, wobble, 7, "#000");
+        ctx.globalCompositeOperation = "source-over";
+      } else if (rawP <= 0.74) {
+        // PHASE 2: Screen stays 100% sealed while incoming section reaches top <= 0
         ctx.fillStyle = spiralColor;
         ctx.fillRect(0, 0, width, height);
       } else {
-        // PHASE 3: Bubbly spiral unwinds OUTWARD from the exact center to reveal new section
-        const t = Math.min(1, Math.max(0, (rawP - 0.64) / 0.35));
-        const ease = t * t * (3 - 2 * t);
+        // PHASE 3: Bubbly spiral unwinds outward from center to reveal ONLY new section
+        const t = Math.min(1, Math.max(0, (rawP - 0.74) / 0.25));
+        const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
         ctx.fillStyle = spiralColor;
         ctx.fillRect(0, 0, width, height);
 
         const openR = maxR * ease;
-        const armWidth = 36 + ease * (maxR * 0.68);
-        const spin = Math.PI * 1.9 + ease * Math.PI * 2.1;
+        const spin = Math.PI * 2.2 + ease * Math.PI * 2.4;
+        const wobble = Math.sin(ease * Math.PI) * Math.min(width, height) * 0.09;
 
-        // Bubbly accent spiral rim just ahead of the opening cutout
-        drawSpiralArms(
-          cx,
-          cy,
-          0,
-          openR + 22,
-          spin + 0.22,
-          armWidth * 1.08,
-          accentColor
-        );
+        if (openR < maxR * 0.96) {
+          drawBubblyRing(
+            cx,
+            cy,
+            openR + Math.max(20, wobble * 0.85),
+            spin - 0.5,
+            wobble * 1.1,
+            7,
+            accentColor
+          );
+        }
 
-        // Carve out the swirling center-out aperture
         ctx.globalCompositeOperation = "destination-out";
-        ctx.beginPath();
-        ctx.arc(cx, cy, Math.max(0, openR * 0.45), 0, Math.PI * 2);
-        ctx.fill();
-        drawSpiralArms(cx, cy, 0, openR, spin, armWidth, "#000");
+        drawBubblyRing(cx, cy, openR, spin, wobble, 7, "#000");
         ctx.globalCompositeOperation = "source-over";
       }
 
       if (labelRef.current) {
         const distFromMid = Math.abs(rawP - 0.5);
-        const labelAlpha = Math.max(0, 1 - distFromMid / 0.14);
+        const labelAlpha = Math.max(0, 1 - distFromMid / 0.16);
         labelRef.current.style.opacity = labelAlpha.toFixed(3);
         labelRef.current.style.transform = `translate(-50%, -50%) scale(${(0.92 + 0.08 * labelAlpha).toFixed(3)})`;
       }
@@ -180,8 +176,8 @@ export function BubblySpiralTransition({
     const st = ScrollTrigger.create({
       trigger: targetEl,
       scroller: scrollerEl,
-      start: "top 98%",
-      end: "top 2%",
+      start: "top 100%",
+      end: "top -35%",
       scrub: 0.45,
       onUpdate: (self) => {
         progressRef.current = self.progress;

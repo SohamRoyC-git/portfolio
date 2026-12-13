@@ -121,9 +121,23 @@ export const KineticStatement: React.FC = memo(() => {
         );
       }
 
-      // Monumental Statement is immediately crisp when portal opens (no blank screen)
+      // Monumental Statement is readable immediately (0.25) and highlights word-by-word as you scroll
+      const desktopWords = headlineRef.current?.querySelectorAll(".statement-word");
       if (statementLines && statementLines.length > 0) {
         gsap.set(statementLines, { yPercent: 0, opacity: 1 });
+      }
+      if (desktopWords && desktopWords.length > 0) {
+        gsap.set(desktopWords, { opacity: 0.25 });
+        tl.to(
+          desktopWords,
+          {
+            opacity: 1,
+            stagger: 0.04,
+            duration: 0.55,
+            ease: "none",
+          },
+          0
+        );
       }
       if (attributionRef.current) {
         gsap.set(attributionRef.current, { opacity: 1, y: 0 });
@@ -133,14 +147,6 @@ export const KineticStatement: React.FC = memo(() => {
       }
       if (dividerTopRef.current && dividerBottomRef.current) {
         gsap.set([dividerTopRef.current, dividerBottomRef.current], { scaleX: 1 });
-      }
-      if (containerRef.current) {
-        tl.fromTo(
-          containerRef.current,
-          { scale: 0.97 },
-          { scale: 1.02, ease: "none", duration: 1 },
-          0
-        );
       }
 
       // 3. Dynamic Shrink & Dismissal as Section scrolls into Creed (Snappy ~500px total distance)

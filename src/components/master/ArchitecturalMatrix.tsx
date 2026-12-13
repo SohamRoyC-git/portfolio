@@ -308,7 +308,7 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
         scrollTrigger: {
           trigger: sectionRef.current,
           scroller: scrollerEl,
-          start: "top 88%",
+          start: "top 12%",
           end: "bottom 92%",
           scrub: 0.35,
           onUpdate: (self) => {

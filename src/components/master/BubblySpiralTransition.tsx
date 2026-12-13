@@ -20,11 +20,10 @@ interface BubblySpiralTransitionProps {
 let activeTransitionUntil = 0;
 
 /**
- * 60fps Choreographed Bubbly 7-Lobe Page-to-Page Portal Transition.
- * Triggers when scrolling down to the boundary of `targetSelector`:
- *  1. 0.00s -> 0.46s: Smooth 60fps bubbly 7-lobe close over the outgoing section.
- *  2. 0.46s -> 0.54s: Screen stays 100% sealed while scrollTop aligns cleanly to `targetSelector` top: 0.
- *  3. 0.54s -> 1.08s: Smooth 60fps bubbly 7-lobe center-out open revealing the full new section from 0px.
+ * Silky 60fps Bubbly Page-to-Page Portal Transition.
+ *  - Triggers right before `targetSelector` enters the viewport (no peeking red/cream bars).
+ *  - Uses a gentle 5-lobe organic contour at 1x canvas scale for zero-jank 60fps compositing.
+ *  - Aligns Lenis cleanly to `top: 0` of `targetSelector` while sealed.
  */
 export function BubblySpiralTransition({
   targetSelector,
@@ -47,17 +46,16 @@ export function BubblySpiralTransition({
 
     let width = 0;
     let height = 0;
-    let dpr = 1;
     let isAnimating = false;
     let prevTop = targetEl.getBoundingClientRect().top;
     let lastScrollTop = 0;
 
     const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
       width = window.innerWidth;
       height = window.innerHeight;
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
+      // 1x backing store for solid-color mask keeps full-viewport destination-out silky 60fps
+      canvas.width = width;
+      canvas.height = height;
     };
 
     const drawBubblyRing = (
@@ -66,17 +64,17 @@ export function BubblySpiralTransition({
       baseR: number,
       angleOffset: number,
       wobbleAmp: number,
-      lobes: number,
       color: string
     ) => {
       if (baseR <= 1) return;
       ctx.beginPath();
-      const steps = 96;
+      const lobes = 5;
+      const steps = 120;
       for (let i = 0; i <= steps; i++) {
         const t = (i / steps) * Math.PI * 2;
         const bubble =
           Math.sin(t * lobes + angleOffset) * wobbleAmp +
-          Math.cos(t * (lobes - 2) - angleOffset * 1.4) * (wobbleAmp * 0.45);
+          Math.cos(t * (lobes - 2) - angleOffset * 1.2) * (wobbleAmp * 0.4);
         const r = Math.max(0, baseR + bubble);
         const x = cx + Math.cos(t) * r;
         const y = cy + Math.sin(t) * r;
@@ -96,12 +94,11 @@ export function BubblySpiralTransition({
       }
 
       overlayEl.style.visibility = "visible";
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
       const cx = width * 0.5;
       const cy = height * 0.5;
-      const maxR = Math.hypot(cx, cy) * 1.18;
+      const maxR = Math.hypot(cx, cy) * 1.15;
 
       if (phase === "close") {
         const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
@@ -109,23 +106,22 @@ export function BubblySpiralTransition({
         ctx.fillRect(0, 0, width, height);
 
         const holeR = maxR * (1 - ease);
-        const spin = ease * Math.PI * 2.2;
-        const wobble = Math.sin(ease * Math.PI) * Math.min(width, height) * 0.085;
+        const spin = ease * Math.PI * 0.65;
+        const wobble = Math.sin(ease * Math.PI) * Math.min(width, height) * 0.048;
 
-        if (holeR > 8) {
+        if (holeR > 6) {
           drawBubblyRing(
             cx,
             cy,
-            holeR + Math.max(18, wobble * 0.9),
-            spin + 0.6,
+            holeR + Math.max(16, wobble * 0.9),
+            spin + 0.35,
             wobble * 1.15,
-            7,
             accentColor
           );
         }
 
         ctx.globalCompositeOperation = "destination-out";
-        drawBubblyRing(cx, cy, holeR, spin, wobble, 7, "#000");
+        drawBubblyRing(cx, cy, holeR, spin, wobble, "#000");
         ctx.globalCompositeOperation = "source-over";
 
         if (labelRef.current) {
@@ -145,27 +141,26 @@ export function BubblySpiralTransition({
         ctx.fillRect(0, 0, width, height);
 
         const openR = maxR * ease;
-        const spin = Math.PI * 2.2 + ease * Math.PI * 2.4;
-        const wobble = Math.sin(ease * Math.PI) * Math.min(width, height) * 0.09;
+        const spin = Math.PI * 0.65 + ease * Math.PI * 0.75;
+        const wobble = Math.sin(ease * Math.PI) * Math.min(width, height) * 0.05;
 
         if (openR < maxR * 0.96) {
           drawBubblyRing(
             cx,
             cy,
-            openR + Math.max(20, wobble * 0.85),
-            spin - 0.5,
+            openR + Math.max(18, wobble * 0.9),
+            spin - 0.3,
             wobble * 1.1,
-            7,
             accentColor
           );
         }
 
         ctx.globalCompositeOperation = "destination-out";
-        drawBubblyRing(cx, cy, openR, spin, wobble, 7, "#000");
+        drawBubblyRing(cx, cy, openR, spin, wobble, "#000");
         ctx.globalCompositeOperation = "source-over";
 
         if (labelRef.current) {
-          const a = Math.max(0, 1 - p / 0.3);
+          const a = Math.max(0, 1 - p / 0.32);
           labelRef.current.style.opacity = a.toFixed(3);
         }
       }
@@ -179,13 +174,13 @@ export function BubblySpiralTransition({
       if (now < activeTransitionUntil) return;
 
       isAnimating = true;
-      activeTransitionUntil = now + 1250;
+      activeTransitionUntil = now + 1350;
       resize();
 
       const lenis = (
         window as unknown as {
           lenis?: {
-            scrollTo: (t: number, opts?: { immediate?: boolean }) => void;
+            scrollTo: (t: number, opts?: { immediate?: boolean; force?: boolean }) => void;
             stop: () => void;
             start: () => void;
           };
@@ -205,36 +200,35 @@ export function BubblySpiralTransition({
         },
       });
 
-      // 1. Silky 60fps close
+      // 1. Silky 60fps bubbly close
       tl.to(state, {
         t: 1,
-        duration: 0.45,
+        duration: 0.52,
         ease: "power2.inOut",
         onUpdate: () => drawPhase("close", state.t),
       });
 
-      // 2. Sealed hold + instant clean alignment to top: 0 of targetEl via Lenis
+      // 2. Sealed hold + exact top: 0 alignment via Lenis (force: true works while stopped)
       tl.call(() => {
         drawPhase("hold", 1);
         if (scrollerEl) {
           const currentTop = targetEl.getBoundingClientRect().top;
-          const dest = scrollerEl.scrollTop + currentTop + 2;
+          const dest = scrollerEl.scrollTop + currentTop;
           if (lenis) {
-            lenis.scrollTo(dest, { immediate: true });
-          } else {
-            scrollerEl.scrollTop = dest;
+            lenis.scrollTo(dest, { immediate: true, force: true });
           }
+          scrollerEl.scrollTop = dest;
           scrollerEl.dispatchEvent(new Event("scroll"));
         }
       });
 
-      tl.to({}, { duration: 0.09 });
+      tl.to({}, { duration: 0.08 });
 
-      // 3. Silky 60fps center-out open
+      // 3. Silky 60fps bubbly center-out open
       tl.set(state, { t: 0 });
       tl.to(state, {
         t: 1,
-        duration: 0.52,
+        duration: 0.62,
         ease: "power2.out",
         onUpdate: () => drawPhase("open", state.t),
       });
@@ -251,17 +245,24 @@ export function BubblySpiralTransition({
       const curScrollTop = scrollerEl.scrollTop;
       const curTop = targetEl.getBoundingClientRect().top;
       const vh = window.innerHeight || 1;
-      const triggerY = vh * 0.96;
+      const isScrollingDown = curScrollTop > lastScrollTop;
 
-      // Trigger ONLY when scrolling forward across the section boundary
-      if (
-        curScrollTop > lastScrollTop &&
-        curScrollTop > 16 &&
-        prevTop >= triggerY &&
-        curTop < triggerY &&
-        curTop > vh * 0.35
-      ) {
-        playPortal();
+      // For Hero -> Statement, trigger as soon as user scrolls off Hero (before red bar enters)
+      if (targetSelector === "#monument-statement") {
+        if (isScrollingDown && curScrollTop >= 6 && curTop > vh * 0.45 && curTop < vh * 0.995) {
+          playPortal();
+        }
+      } else {
+        const triggerY = vh * 1.0;
+        if (
+          isScrollingDown &&
+          curScrollTop > 20 &&
+          prevTop >= triggerY &&
+          curTop < triggerY &&
+          curTop > vh * 0.35
+        ) {
+          playPortal();
+        }
       }
 
       prevTop = curTop;

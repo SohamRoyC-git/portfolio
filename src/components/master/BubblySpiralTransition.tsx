@@ -20,10 +20,9 @@ interface BubblySpiralTransitionProps {
 }
 
 /**
- * 3-Phase Scroll-Scrubbed Bubbly Portal Transition:
- *  1. CLOSE (`top 135%` -> `top 100%`): Closes inward over the outgoing section BEFORE the incoming section enters the viewport.
- *  2. HOLD (`top 100%` -> `top 0%`): Viewport stays 100% sealed while the incoming section scrolls unseen to `top: 0`.
- *  3. OPEN (`top 0%` -> `+=35%`): Incoming section is pinned/held at `top: 0` while the bubbly portal unwinds outward from the center.
+ * Stateless, scroll-position-driven 3-phase Bubbly Portal Transition.
+ * Computing phase directly from `targetEl.getBoundingClientRect().top` prevents
+ * any ScrollTrigger callback race from leaving an overlay stuck at scrollTop=0.
  */
 export function BubblySpiralTransition({
   targetSelector,
@@ -35,10 +34,6 @@ export function BubblySpiralTransition({
   const overlayRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
-  const stateRef = useRef<{ phase: "idle" | "close" | "hold" | "open"; p: number }>({
-    phase: "idle",
-    p: 0,
-  });
 
   useEffect(() => {
     const targetEl = document.querySelector(targetSelector) as HTMLElement | null;
@@ -52,6 +47,9 @@ export function BubblySpiralTransition({
     let width = 0;
     let height = 0;
     let dpr = 1;
+    let pinOpenProgress = 0;
+    let isPinActive = false;
+    let hasPassedPin = false;
 
     const resize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -89,9 +87,7 @@ export function BubblySpiralTransition({
       ctx.fill();
     };
 
-    const render = () => {
-      const { phase, p } = stateRef.current;
-
+    const drawPhase = (phase: "idle" | "close" | "hold" | "open", p: number) => {
       if (phase === "idle" || (phase === "close" && p <= 0.01) || (phase === "open" && p >= 0.99)) {
         overlayEl.style.visibility = "hidden";
         if (labelRef.current) labelRef.current.style.opacity = "0";
@@ -174,96 +170,93 @@ export function BubblySpiralTransition({
       }
     };
 
-    resize();
-    render();
+    const scrollerEl = document.getElementById("app-scroller");
 
-    const scrollerEl = document.getElementById("app-scroller") || window;
+    const evaluate = () => {
+      // While preloader / 3D globe locks #app-scroller or at the very top of Hero, never show any portal
+      if (!scrollerEl || scrollerEl.scrollTop < 8 || scrollerEl.className.includes("overflow-hidden")) {
+        drawPhase("idle", 0);
+        return;
+      }
 
-    // Phase 1: Close BEFORE targetEl enters the viewport
-    const closeST = ScrollTrigger.create({
-      trigger: targetEl,
-      scroller: scrollerEl,
-      start: "top 135%",
-      end: "top 100%",
-      scrub: 0.35,
-      onUpdate: (self) => {
-        if (self.progress > 0 && self.progress < 1) {
-          stateRef.current = { phase: "close", p: self.progress };
-          render();
-        } else if (self.progress <= 0) {
-          stateRef.current = { phase: "idle", p: 0 };
-          render();
+      const vh = window.innerHeight || 1;
+      const top = targetEl.getBoundingClientRect().top;
+
+      if (pinOnOpen) {
+        if (isPinActive) {
+          drawPhase("open", pinOpenProgress);
+          return;
         }
-      },
-      onLeave: () => {
-        stateRef.current = { phase: "hold", p: 1 };
-        render();
-      },
-      onEnterBack: () => {
-        stateRef.current = { phase: "close", p: 1 };
-        render();
-      },
-      onLeaveBack: () => {
-        stateRef.current = { phase: "idle", p: 0 };
-        render();
-      },
-    });
-
-    // Phase 2: Hold 100% sealed while targetEl travels from bottom to top: 0
-    const holdST = ScrollTrigger.create({
-      trigger: targetEl,
-      scroller: scrollerEl,
-      start: "top 100%",
-      end: "top top",
-      onEnter: () => {
-        stateRef.current = { phase: "hold", p: 1 };
-        render();
-      },
-      onEnterBack: () => {
-        stateRef.current = { phase: "hold", p: 1 };
-        render();
-      },
-    });
-
-    // Phase 3: Open from center while targetEl is at top: 0
-    const openST = ScrollTrigger.create({
-      trigger: targetEl,
-      scroller: scrollerEl,
-      start: "top top",
-      end: "+=35%",
-      pin: pinOnOpen,
-      pinSpacing: pinOnOpen,
-      scrub: 0.35,
-      onUpdate: (self) => {
-        if (self.progress > 0 && self.progress < 1) {
-          stateRef.current = { phase: "open", p: self.progress };
-          render();
-        } else if (self.progress >= 1) {
-          stateRef.current = { phase: "idle", p: 1 };
-          render();
+        if (hasPassedPin || top < -4) {
+          drawPhase("idle", 1);
+          return;
         }
-      },
-      onLeave: () => {
-        stateRef.current = { phase: "idle", p: 1 };
-        render();
-      },
-      onLeaveBack: () => {
-        stateRef.current = { phase: "hold", p: 1 };
-        render();
-      },
-    });
+      }
 
-    const handleResize = () => {
-      resize();
-      render();
+      if (top >= vh * 0.96) {
+        drawPhase("idle", 0);
+      } else if (top > vh * 0.68) {
+        const p = (vh * 0.96 - top) / (vh * 0.28);
+        drawPhase("close", Math.min(1, Math.max(0, p)));
+      } else if (top > 2) {
+        drawPhase("hold", 1);
+      } else if (!pinOnOpen && top > -(vh * 0.35)) {
+        const p = (-top) / (vh * 0.35);
+        drawPhase("open", Math.min(1, Math.max(0, p)));
+      } else {
+        drawPhase("idle", 1);
+      }
     };
-    window.addEventListener("resize", handleResize);
+
+    resize();
+    evaluate();
+
+    let openST: ScrollTrigger | null = null;
+    if (pinOnOpen) {
+      openST = ScrollTrigger.create({
+        trigger: targetEl,
+        scroller: scrollerEl || window,
+        start: "top top",
+        end: "+=35%",
+        pin: true,
+        pinSpacing: true,
+        scrub: 0.35,
+        onUpdate: (self) => {
+          pinOpenProgress = self.progress;
+          isPinActive = self.isActive;
+          hasPassedPin = self.progress >= 0.99;
+          evaluate();
+        },
+        onToggle: (self) => {
+          isPinActive = self.isActive;
+          if (!self.isActive && self.progress >= 0.99) {
+            hasPassedPin = true;
+          } else if (!self.isActive && self.progress <= 0.01) {
+            hasPassedPin = false;
+          }
+          evaluate();
+        },
+      });
+    }
+
+    const scrollTarget: EventTarget = scrollerEl || window;
+    const onScroll = () => evaluate();
+    const onResize = () => {
+      resize();
+      evaluate();
+    };
+
+    scrollTarget.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize);
+
+    // Also evaluate via GSAP ticker when Lenis updates scrollTop smoothly
+    gsap.ticker.add(onScroll);
 
     return () => {
-      window.removeEventListener("resize", handleResize);
-      closeST.kill();
-      holdST.kill();
-      openST.kill();
+      gsap.ticker.remove(onScroll);
+      scrollTarget.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+      openST?.kill();
     };
   }, [targetSelector, pinOnOpen, spiralColor, accentColor]);
 

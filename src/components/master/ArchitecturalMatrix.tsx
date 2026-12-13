@@ -356,18 +356,17 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
       if (marqueeStage) {
         gsap.fromTo(
           marqueeStage,
-          { y: 55, scale: 0.92, rotateZ: -1.5 },
+          { y: 28, opacity: 0 },
           {
-            y: -20,
-            scale: 1.0,
-            rotateZ: 0,
-            ease: "none",
+            y: 0,
+            opacity: 1,
+            duration: 0.8,
+            ease: "power3.out",
             scrollTrigger: {
               trigger: sectionRef.current,
               scroller: scrollerEl,
-              start: "top 90%",
-              end: "bottom 20%",
-              scrub: 0.55,
+              start: "top 82%",
+              once: true,
             },
           }
         );

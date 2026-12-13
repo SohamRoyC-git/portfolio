@@ -129,18 +129,17 @@ export const ArchitecturalCreed: React.FC = memo(() => {
         if (content) {
           gsap.fromTo(
             content,
-            { y: 42, x: isDesktop ? (isEven ? -42 : 42) : 0, opacity: 0.25 },
+            { y: 28, opacity: 0 },
             {
               y: 0,
-              x: 0,
               opacity: 1,
-              ease: "none",
+              duration: 0.75,
+              ease: "power3.out",
               scrollTrigger: {
                 trigger: item,
                 scroller: scrollerEl,
-                start: "top 92%",
-                end: "top 42%",
-                scrub: 0.5,
+                start: "top 86%",
+                once: true,
               },
             }
           );
@@ -150,17 +149,18 @@ export const ArchitecturalCreed: React.FC = memo(() => {
         if (numeral) {
           gsap.fromTo(
             numeral,
-            { y: 38, scale: 0.86 },
+            { y: 20, scale: 0.92, opacity: 0 },
             {
-              y: -22,
-              scale: 1.04,
-              ease: "none",
+              y: 0,
+              scale: 1,
+              opacity: 1,
+              duration: 0.7,
+              ease: "power3.out",
               scrollTrigger: {
                 trigger: item,
                 scroller: scrollerEl,
-                start: "top 95%",
-                end: "bottom 15%",
-                scrub: 0.5,
+                start: "top 86%",
+                once: true,
               },
             }
           );

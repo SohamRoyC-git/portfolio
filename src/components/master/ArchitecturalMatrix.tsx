@@ -430,7 +430,7 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
       {/* Sideways Sweeping 2D Forest Ribbon (Mobile: dedicated horizontal wave band between header & marquee; Desktop: full-bleed sideways wave) */}
       <svg
         ref={ribbonSvgRef}
-        className="block absolute inset-x-0 top-[35%] h-[220px] lg:inset-0 lg:h-full w-full pointer-events-none z-0 overflow-visible"
+        className="block absolute inset-x-0 top-[35%] h-[220px] lg:inset-0 lg:h-full w-full pointer-events-none z-[5] overflow-visible"
         viewBox="0 0 1440 800"
         preserveAspectRatio="none"
         fill="none"

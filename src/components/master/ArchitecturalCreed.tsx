@@ -284,7 +284,7 @@ export const ArchitecturalCreed: React.FC = memo(() => {
         {/* Full-Height Sweeping 2D Ribbon (Mobile: right-margin track so copy stays 100% readable; Desktop: centered S-curve) */}
         <svg
           ref={ribbonSvgRef}
-          className="block absolute right-[-80px] sm:right-[-40px] lg:right-auto lg:left-1/2 lg:-translate-x-1/2 inset-y-0 h-full w-[220px] sm:w-[320px] lg:w-[640px] pointer-events-none z-0 overflow-visible opacity-90 lg:opacity-100"
+          className="block absolute right-[-80px] sm:right-[-40px] lg:right-auto lg:left-1/2 lg:-translate-x-1/2 inset-y-0 h-full w-[220px] sm:w-[320px] lg:w-[640px] pointer-events-none z-[5] overflow-visible opacity-90 lg:opacity-100"
           viewBox="0 0 640 1600"
           preserveAspectRatio="none"
           fill="none"

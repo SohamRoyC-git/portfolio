@@ -27,24 +27,28 @@ interface RibbonSurferProps {
 }
 
 /**
- * Interactive Rive-powered hand-drawn surfer character that rides along the
- * Forest Green scroll ribbon (`#F2462E` / `#1D4A35` / `#FAF5EB`).
- *
- * State Machine (`SurferSM` in `/assets/rive-surfer.riv`):
- *  - `IdleLoop` -> `JumpOn` -> `SurfLoop` when scrolling starts
- *  - `SurfLoop` -> `JumpOff` -> `IdleLoop` when scrolling pauses
- *  - `GoodbyeWave` with `"NEXT ->"` badge when clamped at the ribbon end (`89%`)
+ * Interactive Rive-powered hand-drawn surfer that grinds & carves *on* the outer
+ * edges of the Forest Green ribbon (never buried inside it), switches sides
+ * around the rail on S-curve inflections (ducking behind the z-[5] ribbon),
+ * reacts to scroll speed (`speedTuck`), glances toward the cursor (`lookX`),
+ * and pops a 360 ollie (`trick`) when clicked.
  */
 export const RibbonSurfer = forwardRef<RibbonSurferHandle, RibbonSurferProps>(
   function RibbonSurfer({ orientation = "vertical", className = "" }, ref) {
     const wrapperRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const riveRef = useRef<Rive | null>(null);
+
     const isScrollingInputRef = useRef<StateMachineInput | null>(null);
     const atEndInputRef = useRef<StateMachineInput | null>(null);
+    const trickInputRef = useRef<StateMachineInput | null>(null);
+    const speedTuckInputRef = useRef<StateMachineInput | null>(null);
+    const lookXInputRef = useRef<StateMachineInput | null>(null);
 
     const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const modeRef = useRef<SurferMode>("idle");
+    const smoothedSideRef = useRef<number>(1);
+    const smoothedTuckRef = useRef<number>(0);
     const [mode, setMode] = useState<SurferMode>("idle");
 
     const setSurferMode = (next: SurferMode) => {
@@ -52,14 +56,11 @@ export const RibbonSurfer = forwardRef<RibbonSurferHandle, RibbonSurferProps>(
         modeRef.current = next;
         setMode(next);
       }
-
-      const isScrollingInput = isScrollingInputRef.current;
-      const atEndInput = atEndInputRef.current;
-      if (atEndInput) {
-        atEndInput.value = next === "goodbye";
+      if (atEndInputRef.current) {
+        atEndInputRef.current.value = next === "goodbye";
       }
-      if (isScrollingInput) {
-        isScrollingInput.value = next === "surfing";
+      if (isScrollingInputRef.current) {
+        isScrollingInputRef.current.value = next === "surfing";
       }
     };
 
@@ -87,7 +88,12 @@ export const RibbonSurfer = forwardRef<RibbonSurferHandle, RibbonSurferProps>(
               inputs.find((i) => i.name === "isScrolling") ?? null;
             atEndInputRef.current =
               inputs.find((i) => i.name === "atEnd") ?? null;
-            // Sync initial state in case scroll happened before load completed
+            trickInputRef.current =
+              inputs.find((i) => i.name === "trick") ?? null;
+            speedTuckInputRef.current =
+              inputs.find((i) => i.name === "speedTuck") ?? null;
+            lookXInputRef.current =
+              inputs.find((i) => i.name === "lookX") ?? null;
             setSurferMode(modeRef.current);
           }
         },
@@ -98,11 +104,25 @@ export const RibbonSurfer = forwardRef<RibbonSurferHandle, RibbonSurferProps>(
       const handleResize = () => {
         instance.resizeDrawingSurfaceToCanvas();
       };
+
+      const handlePointerMove = (e: PointerEvent) => {
+        const wrapper = wrapperRef.current;
+        const lookInput = lookXInputRef.current;
+        if (!wrapper || !lookInput) return;
+        const rect = wrapper.getBoundingClientRect();
+        if (rect.width === 0) return;
+        const centerX = rect.left + rect.width * 0.5;
+        const norm = Math.max(-1, Math.min(1, (e.clientX - centerX) / 260));
+        lookInput.value = norm;
+      };
+
       window.addEventListener("resize", handleResize);
+      window.addEventListener("pointermove", handlePointerMove, { passive: true });
 
       return () => {
         disposed = true;
         window.removeEventListener("resize", handleResize);
+        window.removeEventListener("pointermove", handlePointerMove);
         if (idleTimerRef.current) {
           clearTimeout(idleTimerRef.current);
         }
@@ -110,6 +130,11 @@ export const RibbonSurfer = forwardRef<RibbonSurferHandle, RibbonSurferProps>(
         riveRef.current = null;
       };
     }, []);
+
+    const handleTrickClick = () => {
+      if (modeRef.current === "goodbye") return;
+      trickInputRef.current?.fire();
+    };
 
     useImperativeHandle(ref, () => ({
       update(progress, velocity, pathEl, svgEl, containerEl) {
@@ -120,14 +145,11 @@ export const RibbonSurfer = forwardRef<RibbonSurferHandle, RibbonSurferProps>(
         if (!totalLen) return;
 
         // Clamp within 6%–89% so the surfer stays visibly on the ribbon
-        // before the path exits the section.
         const clamped = Math.min(0.89, Math.max(0.06, progress));
         const dist = clamped * totalLen;
         const pt = pathEl.getPointAtLength(dist);
-        const ptAhead = pathEl.getPointAtLength(
-          Math.min(totalLen, dist + 6)
-        );
-        const ptBehind = pathEl.getPointAtLength(Math.max(0, dist - 6));
+        const ptAhead = pathEl.getPointAtLength(Math.min(totalLen, dist + 10));
+        const ptBehind = pathEl.getPointAtLength(Math.max(0, dist - 10));
 
         // Project SVG viewBox coordinates to container CSS pixels
         const svgRect = svgEl.getBoundingClientRect();
@@ -139,18 +161,35 @@ export const RibbonSurfer = forwardRef<RibbonSurferHandle, RibbonSurferProps>(
         const scaleX = svgRect.width / vbW;
         const scaleY = svgRect.height / vbH;
 
-        const px = svgRect.left - containerRect.left + pt.x * scaleX;
-        const py = svgRect.top - containerRect.top + pt.y * scaleY;
+        const baseX = svgRect.left - containerRect.left + pt.x * scaleX;
+        const baseY = svgRect.top - containerRect.top + pt.y * scaleY;
 
-        // Compute tangent angle in screen space for natural banking
+        // Screen-space tangent & curvature
+        const v1x = (pt.x - ptBehind.x) * scaleX;
+        const v1y = (pt.y - ptBehind.y) * scaleY;
+        const v2x = (ptAhead.x - pt.x) * scaleX;
+        const v2y = (ptAhead.y - pt.y) * scaleY;
+
         const dx = (ptAhead.x - ptBehind.x) * scaleX;
         const dy = (ptAhead.y - ptBehind.y) * scaleY;
-        let angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
-        if (orientation === "vertical") {
-          // Keep surfer upright-ish while banking into vertical S-curves
-          angleDeg = Math.max(-22, Math.min(22, angleDeg * 0.25));
-        } else {
-          angleDeg = Math.max(-20, Math.min(20, angleDeg * 0.6));
+        const len = Math.hypot(dx, dy) || 1;
+        const tx = dx / len;
+        const ty = dy / len;
+
+        // Unit normal perpendicular to the ribbon
+        let nx = -ty;
+        let ny = tx;
+        // Keep horizontal ribbon normal pointing upward by default (-Y)
+        if (orientation === "horizontal" && ny > 0) {
+          nx = -nx;
+          ny = -ny;
+        }
+
+        // S-curve rail switching: signed curvature tells us which way the curve bends
+        const cross = v1x * v2y - v1y * v2x;
+        let targetSide = smoothedSideRef.current >= 0 ? 1 : -1;
+        if (Math.abs(cross) > 0.35) {
+          targetSide = cross > 0 ? 1 : -1;
         }
 
         const isAtEnd = progress >= 0.865;
@@ -162,7 +201,7 @@ export const RibbonSurfer = forwardRef<RibbonSurferHandle, RibbonSurferProps>(
             idleTimerRef.current = null;
           }
           setSurferMode("goodbye");
-          angleDeg = 0;
+          targetSide = 1;
         } else if (absVel > 35) {
           setSurferMode("surfing");
           if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
@@ -175,6 +214,38 @@ export const RibbonSurfer = forwardRef<RibbonSurferHandle, RibbonSurferProps>(
           setSurferMode("idle");
         }
 
+        // Smoothly orbit around the ribbon when switching sides
+        smoothedSideRef.current += (targetSide - smoothedSideRef.current) * 0.16;
+        const side = smoothedSideRef.current;
+
+        // Duck behind the z-[5] SVG ribbon while crossing the centerline!
+        const crossingBehind = Math.abs(side) < 0.38 && modeRef.current === "surfing";
+        wrapper.style.zIndex = crossingBehind ? "4" : "20";
+
+        // Speed-reactive tuck (0 = relaxed, 1 = deep crouch)
+        const targetTuck =
+          modeRef.current === "surfing" ? Math.min(1, absVel / 1800) : 0;
+        smoothedTuckRef.current += (targetTuck - smoothedTuckRef.current) * 0.18;
+        if (speedTuckInputRef.current) {
+          speedTuckInputRef.current.value = smoothedTuckRef.current;
+        }
+
+        // Perpendicular offset places the surfboard bottom ON the side of the line
+        const railOffset = (orientation === "horizontal" ? 28 : 26) * side;
+        const px = baseX + nx * railOffset;
+        const py = baseY + ny * railOffset;
+
+        let angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+        if (orientation === "vertical") {
+          // On vertical rail, bank subtly into the bend
+          angleDeg = Math.max(-24, Math.min(24, angleDeg * 0.28 + side * 6));
+        } else {
+          angleDeg = Math.max(-22, Math.min(22, angleDeg * 0.65));
+        }
+        if (modeRef.current !== "surfing") {
+          angleDeg = 0;
+        }
+
         const flipX =
           orientation === "horizontal" &&
           modeRef.current === "surfing" &&
@@ -182,15 +253,17 @@ export const RibbonSurfer = forwardRef<RibbonSurferHandle, RibbonSurferProps>(
             ? -1
             : 1;
 
-        wrapper.style.transform = `translate3d(${px}px, ${py}px, 0) translate(-50%, -62%) rotate(${angleDeg.toFixed(1)}deg) scaleX(${flipX})`;
+        wrapper.style.transform = `translate3d(${px}px, ${py}px, 0) translate(-50%, -68%) rotate(${angleDeg.toFixed(1)}deg) scaleX(${flipX})`;
       },
     }));
 
     return (
       <div
         ref={wrapperRef}
+        onClick={handleTrickClick}
+        title="Click for an ollie!"
         aria-hidden="true"
-        className={`pointer-events-none absolute top-0 left-0 z-20 will-change-transform ${className}`}
+        className={`pointer-events-auto cursor-pointer absolute top-0 left-0 z-20 will-change-transform select-none ${className}`}
         style={{
           width: "96px",
           height: "96px",
@@ -206,7 +279,7 @@ export const RibbonSurfer = forwardRef<RibbonSurferHandle, RibbonSurferProps>(
 
         {mode === "goodbye" && (
           <div
-            className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border-2 border-[#1D4A35] bg-[#FAF5EB] px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-[#F2462E] shadow-sm"
+            className="pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border-2 border-[#1D4A35] bg-[#FAF5EB] px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-[#F2462E] shadow-sm"
             style={{ fontFamily: "var(--font-space-mono), monospace" }}
           >
             NEXT →

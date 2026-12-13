@@ -50,32 +50,37 @@ export const ArchitecturalCreed: React.FC = memo(() => {
           strokeDasharray: len,
           strokeDashoffset: len,
         });
-        gsap.to(targets, {
-          strokeDashoffset: 0,
-          ease: "none",
+        const creedTl = gsap.timeline({
           scrollTrigger: {
             trigger: sectionRef.current,
             scroller: scrollerEl,
-            start: "top -2%",
-            end: "bottom 88%",
+            start: "top top",
+            end: () => `+=${(sectionRef.current?.offsetHeight || 2200) + Math.round(window.innerHeight * 0.7)}`,
             scrub: 0.9,
+            invalidateOnRefresh: true,
           },
         });
+        // Wait while Portal 1 (150vh) finishes opening over pinned 0px Creed before drawing ribbon
+        creedTl.to({}, { duration: 1.5 }, 0);
+        creedTl.to(
+          targets,
+          {
+            strokeDashoffset: 0,
+            duration: 2.2,
+            ease: "none",
+          },
+          1.5
+        );
         if (textPathRef.current) {
-          gsap.fromTo(
+          creedTl.fromTo(
             textPathRef.current,
             { attr: { startOffset: "4%" } },
             {
               attr: { startOffset: "52%" },
+              duration: 2.2,
               ease: "none",
-              scrollTrigger: {
-                trigger: sectionRef.current,
-                scroller: scrollerEl,
-                start: "top -2%",
-                end: "bottom 88%",
-                scrub: 1.0,
-              },
-            }
+            },
+            1.5
           );
         }
       });

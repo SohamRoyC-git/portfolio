@@ -92,18 +92,19 @@ export const BubblySpiralTransition: React.FC<BubblySpiralTransitionProps> = ({
       const cx = width * 0.5;
       const cy = height * 0.5;
 
-      // Wide elliptical/paper-following radii so the outer coil enters immediately and seals all 4 corners
-      const rxMax = width * 0.65;
-      const ryMax = height * 0.65;
-      const turns = 2.75;
+      // Wide off-screen elliptical radii so the spiral glides in smoothly with zero edge pop-in
+      const rxMax = width * 0.78;
+      const ryMax = height * 0.78;
+      const turns = 2.85;
       const totalAngle = turns * Math.PI * 2;
       const steps = Math.max(64, Math.floor(320 * uEnd));
+      const rampedWidth = lineWidth * Math.min(1, uEnd / 0.06);
 
       ctx.save();
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       ctx.strokeStyle = color;
-      ctx.lineWidth = lineWidth;
+      ctx.lineWidth = rampedWidth;
 
       ctx.beginPath();
       for (let i = 0; i <= steps; i++) {
@@ -155,20 +156,20 @@ export const BubblySpiralTransition: React.FC<BubblySpiralTransitionProps> = ({
       let labelOpacity = 0;
       let labelScale = 0.96;
 
-      if (progress < 0.4138) {
-        // Phase 1 (0 -> 0.4138, 240vh): Hand-drawn spiral coils inward slowly over outgoing section
-        uEnd = 0.03 + 0.97 * easeInOutSine(progress / 0.4138);
-      } else if (progress <= 0.5862) {
-        // Phase 2 (0.4138 -> 0.5862, 100vh): 100% physically sealed by overlapping Forest Green coils
+      if (progress < 0.375) {
+        // Phase 1 (0 -> 0.375, 150vh): Hand-drawn spiral coils inward smoothly from off-screen
+        uEnd = easeInOutSine(progress / 0.375);
+      } else if (progress <= 0.625) {
+        // Phase 2 (0.375 -> 0.625, 100vh): 100% physically sealed by overlapping Forest Green coils
         uEnd = 1;
-        if (progress >= 0.44 && progress <= 0.56) {
-          const midT = (progress - 0.44) / 0.12;
+        if (progress >= 0.41 && progress <= 0.59) {
+          const midT = (progress - 0.41) / 0.18;
           labelOpacity = Math.sin(midT * Math.PI);
           labelScale = 0.96 + 0.04 * Math.sin(midT * Math.PI);
         }
       } else {
-        // Phase 3 (0.5862 -> 1.00, 240vh): Spiral unwinds smoothly from center revealing pinned page at 0px
-        const openEase = easeInOutSine((progress - 0.5862) / 0.4138);
+        // Phase 3 (0.625 -> 1.00, 150vh): Spiral unwinds smoothly from center revealing pinned page at 0px
+        const openEase = easeInOutSine((progress - 0.625) / 0.375);
         uEnd = 1 - openEase;
       }
 
@@ -194,7 +195,7 @@ export const BubblySpiralTransition: React.FC<BubblySpiralTransitionProps> = ({
     const targetEl = document.querySelector(targetSelector) as HTMLElement | null;
 
     if (pinOnOpen && targetEl) {
-      const totalPinFactor = 2.4 + holdAfterOpenVh / 100;
+      const totalPinFactor = 1.5 + holdAfterOpenVh / 100;
       pinTrigger = ScrollTrigger.create({
         trigger: targetEl,
         scroller: scrollerEl,
@@ -207,23 +208,55 @@ export const BubblySpiralTransition: React.FC<BubblySpiralTransitionProps> = ({
       });
     }
 
+    // Decoupled 60/120fps rAF liquid damper for silky-smooth open/close in both scroll directions
+    let targetProgress = 0;
+    let visualProgress = 0;
+    let rafHandle: number | null = null;
+    let lastTime = performance.now();
+
+    const tickVisual = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+      const alpha = 1 - Math.pow(1 - 0.048, dt * 60);
+      const diff = targetProgress - visualProgress;
+
+      if (Math.abs(diff) < 0.00015) {
+        visualProgress = targetProgress;
+        renderFrame(visualProgress);
+        rafHandle = null;
+        return;
+      }
+
+      visualProgress += diff * alpha;
+      renderFrame(visualProgress);
+      rafHandle = requestAnimationFrame(tickVisual);
+    };
+
+    const setTargetProgress = (p: number) => {
+      targetProgress = p;
+      if (rafHandle === null) {
+        lastTime = performance.now();
+        rafHandle = requestAnimationFrame(tickVisual);
+      }
+    };
+
     const portalTrigger = ScrollTrigger.create({
       trigger: triggerEl,
       scroller: scrollerEl,
       start: "top bottom",
-      end: () => `+=${Math.round(window.innerHeight * 5.8)}`,
-      scrub: 1.8,
+      end: () => `+=${Math.round(window.innerHeight * 4.0)}`,
+      scrub: true,
       invalidateOnRefresh: true,
       onUpdate: (self) => {
-        renderFrame(self.progress);
+        setTargetProgress(self.progress);
       },
-      onLeave: () => renderFrame(1),
-      onLeaveBack: () => renderFrame(0),
+      onLeave: () => setTargetProgress(1),
+      onLeaveBack: () => setTargetProgress(0),
     });
 
     const onResize = () => {
       resizeCanvas();
-      renderFrame(portalTrigger.progress);
+      renderFrame(visualProgress);
     };
     window.addEventListener("resize", onResize);
 
@@ -234,6 +267,7 @@ export const BubblySpiralTransition: React.FC<BubblySpiralTransitionProps> = ({
 
     return () => {
       cancelAnimationFrame(rafId);
+      if (rafHandle !== null) cancelAnimationFrame(rafHandle);
       window.removeEventListener("resize", onResize);
       portalTrigger.kill();
       if (pinTrigger) pinTrigger.kill();
@@ -242,11 +276,11 @@ export const BubblySpiralTransition: React.FC<BubblySpiralTransitionProps> = ({
 
   return (
     <>
-      {/* 240svh seamless spacer matching outgoing section bottom (240vh close + 100vh sealed + 240vh open = 580vh) */}
+      {/* 150svh seamless spacer matching outgoing section bottom (150vh close + 100vh sealed + 150vh open = 400vh) */}
       <div
         ref={triggerRef}
         aria-hidden="true"
-        className="relative w-full h-[240svh] pointer-events-none select-none z-10"
+        className="relative w-full h-[150svh] pointer-events-none select-none z-10"
         style={{ backgroundColor: fromBg }}
       />
 

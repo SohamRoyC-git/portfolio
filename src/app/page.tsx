@@ -319,20 +319,22 @@ export default function Home() {
         style={{ WebkitOverflowScrolling: "touch" }}
       >
         <main className="relative z-10">
-          {/* Movement 01: Hero directly spiraling into Creed (Quote section removed per user choice) */}
-          <div id="hero-wrapper" className="relative w-full z-30 md:z-10 overflow-x-clip">
-            <MonumentalHero onExplore={() => handleNavigate("monument-creed")} onConnect={() => handleNavigate("monument-terminal")} />
-          </div>
+          {/* Movement 01 + Portal 01: Hero stays sticky at 0px while spiral coils smoothly over it */}
+          <div className="relative w-full bg-[#060709]">
+            <div id="hero-wrapper" className="sticky top-0 h-[100svh] w-full z-20 overflow-x-clip">
+              <MonumentalHero onExplore={() => handleNavigate("monument-creed")} onConnect={() => handleNavigate("monument-terminal")} />
+            </div>
 
-          {/* Spiral Portal 01: Hero -> Creed */}
-          <BubblySpiralTransition
-            targetSelector="#monument-creed"
-            fromBg="#060709"
-            spiralColor="#1D4A35"
-            accentColor="#F2462E"
-            label="FOUNDATIONS"
-            pinOnOpen={true}
-          />
+            {/* Spiral Portal 01: Hero -> Creed */}
+            <BubblySpiralTransition
+              targetSelector="#monument-creed"
+              fromBg="#060709"
+              spiralColor="#1D4A35"
+              accentColor="#F2462E"
+              label="FOUNDATIONS"
+              pinOnOpen={true}
+            />
+          </div>
 
           {/* Movement 02: Educational & Professional Foundations (Creed Monoliths) */}
           <ArchitecturalCreed />

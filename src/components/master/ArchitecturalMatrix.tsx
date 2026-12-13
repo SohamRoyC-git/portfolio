@@ -309,14 +309,14 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
           trigger: sectionRef.current,
           scroller: scrollerEl,
           start: "top top",
-          end: () => `+=${Math.round(window.innerHeight * 3.5)}`,
+          end: () => `+=${Math.round(window.innerHeight * 2.6)}`,
           scrub: 0.9,
           invalidateOnRefresh: true,
         },
       });
-      // 0 -> 2.4 (240vh): Wait while Portal 3 spiral finishes opening over pinned 0px Tech Stack
-      tl.to({}, { duration: 2.4 }, 0);
-      // 2.4 -> 3.5 (110vh): Draw ribbon 0% -> 100% while Tech Stack stays pinned before Portal 4 starts
+      // 0 -> 1.5 (150vh): Wait while Portal 3 spiral finishes opening over pinned 0px Tech Stack
+      tl.to({}, { duration: 1.5 }, 0);
+      // 1.5 -> 2.6 (110vh): Draw ribbon 0% -> 100% while Tech Stack stays pinned before Portal 4 starts
       tl.to(
         targets,
         {
@@ -324,7 +324,7 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
           duration: 1.1,
           ease: "none",
         },
-        2.4
+        1.5
       );
       if (textPathRef.current) {
         tl.fromTo(
@@ -335,7 +335,7 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
             duration: 1.1,
             ease: "none",
           },
-          2.4
+          1.5
         );
       }
 

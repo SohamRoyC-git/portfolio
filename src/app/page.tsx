@@ -344,6 +344,7 @@ export default function Home() {
             </div>
             <BubblySpiralTransition
               targetSelector="#monument-statement"
+              fromBg="#060709"
               spiralColor="#1D4A35"
               accentColor="#F2462E"
               label="MANIFESTO // 00"
@@ -351,9 +352,10 @@ export default function Home() {
             <KineticStatement />
           </div>
 
-          {/* Spiral Portal 01: Hero/Statement -> Creed (pinOnOpen keeps Creed at 0px while opening) */}
+          {/* Spiral Portal 01: Hero/Statement -> Creed */}
           <BubblySpiralTransition
             targetSelector="#monument-creed"
+            fromBg="#18040A"
             spiralColor="#1D4A35"
             accentColor="#F2462E"
             label="FOUNDATIONS // 01"
@@ -365,6 +367,7 @@ export default function Home() {
           {/* Spiral Portal 02: Creed -> Selected Commissions */}
           <BubblySpiralTransition
             targetSelector="#monument-exhibition"
+            fromBg="#EEE5D4"
             spiralColor="#1D4A35"
             accentColor="#EEE5D4"
             label="SELECTED WORKS // 02"
@@ -376,6 +379,7 @@ export default function Home() {
           {/* Spiral Portal 03: Commissions -> Tech Stack */}
           <BubblySpiralTransition
             targetSelector="#monument-matrix"
+            fromBg="#2D0A12"
             spiralColor="#1D4A35"
             accentColor="#F2462E"
             label="TECH STACK // 03"
@@ -387,6 +391,7 @@ export default function Home() {
           {/* Spiral Portal 04: Tech Stack -> Terminal */}
           <BubblySpiralTransition
             targetSelector="#monument-terminal"
+            fromBg="#EEE5D4"
             spiralColor="#1D4A35"
             accentColor="#EEE5D4"
             label="INITIATE // 04"

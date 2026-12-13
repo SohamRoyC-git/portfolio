@@ -6,6 +6,8 @@ import gsap from "gsap";
 interface BubblySpiralTransitionProps {
   /** CSS selector of the incoming section */
   targetSelector: string;
+  /** Outgoing section background color so the spacer enters invisibly */
+  fromBg?: string;
   /** Primary portal fill color (e.g. Forest Green #1D4A35) */
   spiralColor?: string;
   /** Secondary bubbly accent curl color */
@@ -15,17 +17,14 @@ interface BubblySpiralTransitionProps {
 }
 
 /**
- * 100% Scroll-Linked Bubbly 5-Lobe Portal Transition.
- *  - Includes a solid `h-[55svh]` bridge spacer in `spiralColor` before `targetSelector`
- *    so the next section never peeks while the portal closes.
- *  - Driven purely by `spacer.getBoundingClientRect().top` and `targetEl.getBoundingClientRect().top`:
- *      1. CLOSE: spacer `top` moves `100vh -> 45vh` (incoming section is still off-screen).
- *      2. HOLD:  spacer `top <= 45vh` while incoming section `top > 0` (100% sealed).
- *      3. OPEN:  incoming section `top` moves `0 -> -18vh` (unwinds from center right at the top of the new section).
- *  - Zero scroll hijacking (`lenis.stop`/`scrollTo`) and zero GSAP `pin-spacer` conflicts.
+ * Silky, Spring-Smoothed Bubbly 5-Lobe Scroll-Linked Portal Transition.
+ *  - Uses `fromBg` on the top of the `h-[65svh]` bridge spacer so no green bar peeks before closing.
+ *  - Lerps progress (`smoothedP += (targetP - smoothedP) * 0.12`) with `sine.inOut` easing
+ *    so wheel-notches feel liquid, slow, and bubbly rather than jittery.
  */
 export function BubblySpiralTransition({
   targetSelector,
+  fromBg = "#060709",
   spiralColor = "#1D4A35",
   accentColor = "#F2462E",
   label,
@@ -47,12 +46,17 @@ export function BubblySpiralTransition({
 
     let width = 0;
     let height = 0;
+    // Unified normalized timeline across the portal:
+    // 0.0 -> 1.0 (close), 1.0 -> 2.0 (sealed hold), 2.0 -> 3.0 (center-out open)
+    let smoothedU = 0;
+    let lastDrawnU = -1;
 
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
       canvas.width = width;
       canvas.height = height;
+      lastDrawnU = -1;
     };
 
     const drawBubblyRing = (
@@ -66,12 +70,12 @@ export function BubblySpiralTransition({
       if (baseR <= 1) return;
       ctx.beginPath();
       const lobes = 5;
-      const steps = 120;
+      const steps = 128;
       for (let i = 0; i <= steps; i++) {
         const t = (i / steps) * Math.PI * 2;
         const bubble =
           Math.sin(t * lobes + angleOffset) * wobbleAmp +
-          Math.cos(t * (lobes - 2) - angleOffset * 1.2) * (wobbleAmp * 0.4);
+          Math.cos(t * (lobes - 2) - angleOffset * 1.15) * (wobbleAmp * 0.38);
         const r = Math.max(0, baseR + bubble);
         const x = cx + Math.cos(t) * r;
         const y = cy + Math.sin(t) * r;
@@ -83,8 +87,8 @@ export function BubblySpiralTransition({
       ctx.fill();
     };
 
-    const drawPhase = (phase: "idle" | "close" | "hold" | "open", p: number) => {
-      if (phase === "idle" || (phase === "close" && p <= 0.008) || (phase === "open" && p >= 0.992)) {
+    const renderU = (u: number) => {
+      if (u <= 0.004 || u >= 2.996) {
         overlayEl.style.visibility = "hidden";
         if (labelRef.current) labelRef.current.style.opacity = "0";
         return;
@@ -95,22 +99,23 @@ export function BubblySpiralTransition({
 
       const cx = width * 0.5;
       const cy = height * 0.5;
-      const maxR = Math.hypot(cx, cy) * 1.15;
+      const maxR = Math.hypot(cx, cy) * 1.16;
 
-      if (phase === "close") {
-        const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      if (u < 1) {
+        const p = u;
+        const ease = 0.5 - 0.5 * Math.cos(Math.PI * p);
         ctx.fillStyle = spiralColor;
         ctx.fillRect(0, 0, width, height);
 
         const holeR = maxR * (1 - ease);
-        const spin = ease * Math.PI * 0.65;
-        const wobble = Math.sin(ease * Math.PI) * Math.min(width, height) * 0.048;
+        const spin = ease * Math.PI * 0.55;
+        const wobble = Math.sin(ease * Math.PI) * Math.min(width, height) * 0.052;
 
         if (holeR > 6) {
           drawBubblyRing(
             cx,
             cy,
-            holeR + Math.max(16, wobble * 0.9),
+            holeR + Math.max(18, wobble * 0.95),
             spin + 0.35,
             wobble * 1.15,
             accentColor
@@ -122,30 +127,31 @@ export function BubblySpiralTransition({
         ctx.globalCompositeOperation = "source-over";
 
         if (labelRef.current) {
-          const a = Math.max(0, (p - 0.65) / 0.35);
+          const a = Math.max(0, (p - 0.62) / 0.38);
           labelRef.current.style.opacity = a.toFixed(3);
         }
-      } else if (phase === "hold") {
+      } else if (u <= 2) {
         ctx.fillStyle = spiralColor;
         ctx.fillRect(0, 0, width, height);
         if (labelRef.current) {
           labelRef.current.style.opacity = "1";
           labelRef.current.style.transform = "translate(-50%, -50%) scale(1)";
         }
-      } else if (phase === "open") {
-        const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      } else {
+        const p = u - 2;
+        const ease = 0.5 - 0.5 * Math.cos(Math.PI * p);
         ctx.fillStyle = spiralColor;
         ctx.fillRect(0, 0, width, height);
 
         const openR = maxR * ease;
-        const spin = Math.PI * 0.65 + ease * Math.PI * 0.75;
-        const wobble = Math.sin(ease * Math.PI) * Math.min(width, height) * 0.05;
+        const spin = Math.PI * 0.55 + ease * Math.PI * 0.65;
+        const wobble = Math.sin(ease * Math.PI) * Math.min(width, height) * 0.054;
 
         if (openR < maxR * 0.96) {
           drawBubblyRing(
             cx,
             cy,
-            openR + Math.max(18, wobble * 0.9),
+            openR + Math.max(18, wobble * 0.95),
             spin - 0.3,
             wobble * 1.1,
             accentColor
@@ -157,7 +163,7 @@ export function BubblySpiralTransition({
         ctx.globalCompositeOperation = "source-over";
 
         if (labelRef.current) {
-          const a = Math.max(0, 1 - p / 0.32);
+          const a = Math.max(0, 1 - p / 0.35);
           labelRef.current.style.opacity = a.toFixed(3);
         }
       }
@@ -165,44 +171,56 @@ export function BubblySpiralTransition({
 
     const scrollerEl = document.getElementById("app-scroller");
 
-    const evaluate = () => {
+    const computeTargetU = () => {
       if (!scrollerEl || scrollerEl.scrollTop < 4 || scrollerEl.className.includes("overflow-hidden")) {
-        drawPhase("idle", 0);
-        return;
+        return 0;
       }
-
       const vh = window.innerHeight || 1;
       const spacerTop = spacerEl.getBoundingClientRect().top;
       const targetTop = targetEl.getBoundingClientRect().top;
 
       if (spacerTop >= vh) {
-        drawPhase("idle", 0);
-      } else if (spacerTop > vh * 0.45) {
-        const p = (vh - spacerTop) / (vh * 0.55);
-        drawPhase("close", Math.min(1, Math.max(0, p)));
-      } else if (targetTop > 0) {
-        drawPhase("hold", 1);
-      } else if (targetTop > -(vh * 0.12)) {
-        const p = (-targetTop) / (vh * 0.12);
-        drawPhase("open", Math.min(1, Math.max(0, p)));
+        return 0;
+      }
+      if (spacerTop > vh * 0.28) {
+        const p = (vh - spacerTop) / (vh * 0.72);
+        return Math.min(1, Math.max(0, p));
+      }
+      if (targetTop > 0) {
+        return 1.5;
+      }
+      if (targetTop > -(vh * 0.22)) {
+        const p = (-targetTop) / (vh * 0.22);
+        return 2 + Math.min(1, Math.max(0, p));
+      }
+      return 3;
+    };
+
+    const tick = () => {
+      const targetU = computeTargetU();
+      // Jump cleanly across 0/3 rest boundaries when far away, lerp smoothly when active
+      if (Math.abs(targetU - smoothedU) > 2.4) {
+        smoothedU = targetU;
       } else {
-        drawPhase("idle", 1);
+        smoothedU += (targetU - smoothedU) * 0.13;
+      }
+
+      if (Math.abs(smoothedU - lastDrawnU) > 0.0008) {
+        lastDrawnU = smoothedU;
+        renderU(smoothedU);
       }
     };
 
     resize();
-    evaluate();
+    smoothedU = computeTargetU();
+    renderU(smoothedU);
 
-    gsap.ticker.add(evaluate);
-    const onResize = () => {
-      resize();
-      evaluate();
-    };
-    window.addEventListener("resize", onResize);
+    gsap.ticker.add(tick);
+    window.addEventListener("resize", resize);
 
     return () => {
-      gsap.ticker.remove(evaluate);
-      window.removeEventListener("resize", onResize);
+      gsap.ticker.remove(tick);
+      window.removeEventListener("resize", resize);
     };
   }, [targetSelector, spiralColor, accentColor]);
 
@@ -211,8 +229,10 @@ export function BubblySpiralTransition({
       <div
         ref={spacerRef}
         aria-hidden="true"
-        className="pointer-events-none relative w-full h-[55svh]"
-        style={{ backgroundColor: spiralColor }}
+        className="pointer-events-none relative w-full h-[65svh]"
+        style={{
+          background: `linear-gradient(180deg, ${fromBg} 0%, ${fromBg} 55%, ${spiralColor} 100%)`,
+        }}
       />
       <div
         ref={overlayRef}

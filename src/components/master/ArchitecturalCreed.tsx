@@ -40,7 +40,7 @@ export const ArchitecturalCreed: React.FC = memo(() => {
     const ctx = gsap.context(() => {
       const isDesktop = window.innerWidth >= 768;
 
-      // 1. Continuous Sweeping Thick 2D Trim-Path SVG Ribbon (All viewports: mobile + desktop)
+      // 1. Continuous Sweeping Thick 2D Trim-Path SVG Ribbon (smooth GPU scrub, no per-frame DOM thrashing)
       [ribbonPathRef.current].forEach((pathEl) => {
         if (!pathEl || !sectionRef.current) return;
         const len = pathEl.getTotalLength();
@@ -56,17 +56,7 @@ export const ArchitecturalCreed: React.FC = memo(() => {
             scroller: scrollerEl,
             start: "top 12%",
             end: "bottom 92%",
-            scrub: 0.35,
-            onUpdate: (self) => {
-              if (textPathRef.current) {
-                const offsetPct = (6 + self.progress * 48).toFixed(2);
-                textPathRef.current.setAttribute("startOffset", `${offsetPct}%`);
-              }
-              if (headerRef.current) {
-                const v = Math.max(-2.0, Math.min(2.0, self.getVelocity() * 0.0014));
-                gsap.to(headerRef.current, { skewY: v, duration: 0.35, ease: "power3.out", overwrite: "auto" });
-              }
-            },
+            scrub: 0.6,
           },
         });
       });
@@ -265,7 +255,7 @@ export const ArchitecturalCreed: React.FC = memo(() => {
   ];
 
   return (
-    <div id="monument-creed" className="relative w-full z-25 overflow-visible">
+    <div id="monument-creed" className="relative w-full z-25 overflow-x-clip">
       {/* ========================================================================= */}
       {/* UNIFIED MOBILE & DESKTOP: FLOWING 2D RIBBON EDITORIAL STREAM              */}
       {/* Oat Milk Base (#EEE5D4) + Forest Green Ribbon (#1D4A35) + Tomato (#F2462E) */}

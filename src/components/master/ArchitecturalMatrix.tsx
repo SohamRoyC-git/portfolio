@@ -310,18 +310,7 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
           scroller: scrollerEl,
           start: "top 12%",
           end: "bottom 92%",
-          scrub: 0.35,
-          onUpdate: (self) => {
-            if (textPathRef.current) {
-              const offsetPct = (4 + self.progress * 44).toFixed(2);
-              textPathRef.current.setAttribute("startOffset", `${offsetPct}%`);
-            }
-            const hl = sectionRef.current?.querySelector(".matrix-mask-line");
-            if (hl) {
-              const v = Math.max(-1.6, Math.min(1.6, self.getVelocity() * 0.001));
-              gsap.to(hl, { skewY: v, duration: 0.35, ease: "power3.out", overwrite: "auto" });
-            }
-          },
+          scrub: 0.6,
         },
       });
 

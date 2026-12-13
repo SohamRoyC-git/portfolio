@@ -428,7 +428,7 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
     <section
       id="monument-matrix"
       ref={sectionRef}
-      className="relative w-full z-30 min-h-[100svh] flex flex-col justify-center py-24 sm:py-28 md:py-32 px-5 sm:px-8 md:px-12 lg:px-16 bg-[#EEE5D4] text-[#1D4A35] select-none overflow-hidden"
+      className="relative w-full z-30 min-h-[100svh] flex flex-col justify-center pt-28 pb-20 sm:py-28 md:py-32 px-5 sm:px-8 md:px-12 lg:px-16 bg-[#EEE5D4] text-[#1D4A35] select-none overflow-hidden"
     >
       {/* Background Architectural Mesh */}
       <div className="absolute inset-0 bg-[radial-gradient(#1D4A35_1px,transparent_1px)] [background-size:28px_28px] opacity-[0.07] pointer-events-none" />
@@ -463,6 +463,7 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
           strokeLinejoin="round"
         />
         <text
+          className="hidden md:block"
           mask="url(#matrix-ribbon-mask)"
           fill="#FAF5EB"
           fontSize="13"

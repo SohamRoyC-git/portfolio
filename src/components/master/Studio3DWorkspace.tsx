@@ -736,12 +736,12 @@ export const Studio3DWorkspace = memo(function Studio3DWorkspace({
         const maxLineW = cW - 112;
 
         // Top-Left: WELCOME (solid warm ivory) + TO (hollow wireframe outline below WELCOME)
-        drawLetterString(tCtx, "WELCOME", leftMargin, 145, welcomeFontSize, fontFamily, "left", "top", false, 0.0, animTime, 0.16, 0.60, maxLineW);
-        drawLetterString(tCtx, "TO", leftMargin, 285, welcomeFontSize, fontFamily, "left", "top", true, 1.90, animTime, 0.22, 0.50, maxLineW);
+        drawLetterString(tCtx, "WELCOME", leftMargin, 200, welcomeFontSize, fontFamily, "left", "top", false, 0.0, animTime, 0.16, 0.60, maxLineW);
+        drawLetterString(tCtx, "TO", leftMargin, 340, welcomeFontSize, fontFamily, "left", "top", true, 1.90, animTime, 0.22, 0.50, maxLineW);
 
         // Bottom-Right: MY (hollow wireframe outline above PORTFOLIO) + PORTFOLIO (solid warm ivory)
-        drawLetterString(tCtx, "MY", rightMargin, cH - 275, welcomeFontSize, fontFamily, "right", "bottom", true, 3.00, animTime, 0.22, 0.50, maxLineW);
-        drawLetterString(tCtx, "PORTFOLIO", rightMargin, cH - 140, portfolioFontSize, fontFamily, "right", "bottom", false, 4.10, animTime, 0.16, 0.60, maxLineW);
+        drawLetterString(tCtx, "MY", rightMargin, cH - 320, welcomeFontSize, fontFamily, "right", "bottom", true, 3.00, animTime, 0.22, 0.50, maxLineW);
+        drawLetterString(tCtx, "PORTFOLIO", rightMargin, cH - 185, portfolioFontSize, fontFamily, "right", "bottom", false, 4.10, animTime, 0.16, 0.60, maxLineW);
       } else {
         // DESKTOP: Monumental Druk Diagonal (Solid Ivory vs. 1px Razor-Sharp Hollow Wireframe)
         const welcomeFontSize = Math.min(270, Math.round(cH * 0.18));
@@ -1459,11 +1459,21 @@ export const Studio3DWorkspace = memo(function Studio3DWorkspace({
           const facing = worldNormal.dot(toCam);
 
           const projected = worldPos.project(camera);
-          const screenX = (projected.x * 0.5 + 0.5) * viewW;
-          const screenY = (-projected.y * 0.5 + 0.5) * viewH;
+          const rawX = (projected.x * 0.5 + 0.5) * viewW;
+          const rawY = (-projected.y * 0.5 + 0.5) * viewH;
+          const isPortraitViewport = viewW < 640;
+          const screenX = isPortraitViewport ? Math.max(16, Math.min(viewW - 16, rawX)) : rawX;
+          const screenY = isPortraitViewport ? Math.max(96, Math.min(viewH - 96, rawY)) : rawY;
 
           const isFront = facing > 0.06;
-          const anchorX = pin.align === "left" ? "calc(-100% + 8px)" : "-8px";
+          // On narrow mobile viewports, point pills inward from the screen edges so labels never clip offscreen
+          const effectiveAlign = isPortraitViewport
+            ? screenX > viewW * 0.52
+              ? "left"
+              : "right"
+            : pin.align;
+          const anchorX = effectiveAlign === "left" ? "calc(-100% + 8px)" : "-8px";
+          el.style.flexDirection = effectiveAlign === "left" ? "row-reverse" : "row";
           el.style.transform = `translate3d(${screenX.toFixed(1)}px, ${screenY.toFixed(1)}px, 0) translate(${anchorX}, -50%)`;
           el.style.opacity = isFront ? "1" : "0.10";
           el.style.pointerEvents = isFront && !isHoldingRef.current && !isTransitioningRef.current ? "auto" : "none";
@@ -2035,14 +2045,14 @@ export const Studio3DWorkspace = memo(function Studio3DWorkspace({
                     : "bg-[#06070B]/80 border-[#F5E6D3]/35 text-[#F5E6D3] group-hover:border-[#FFB347] group-hover:bg-[#06070B]/95"
                 }`}
               >
-                <span className="flex items-center gap-1.5 text-[9.5px] sm:text-[10px] font-mono font-bold uppercase tracking-[0.14em] leading-none whitespace-nowrap">
-                  <span>{pin.city}</span>
+                <span className="flex items-center gap-1 sm:gap-1.5 text-[8.5px] sm:text-[10px] font-mono font-bold uppercase tracking-[0.10em] sm:tracking-[0.14em] leading-none whitespace-nowrap max-w-[180px] sm:max-w-none">
+                  <span className="shrink-0">{pin.city}</span>
                   {pin.bracketLabel && (
-                    <span className="text-[8px] sm:text-[8.5px] font-normal text-[#F5E6D3]/75 tracking-[0.06em]">
+                    <span className="text-[7.5px] sm:text-[8.5px] font-normal text-[#F5E6D3]/75 tracking-[0.04em] sm:tracking-[0.06em] truncate">
                       {pin.bracketLabel}
                     </span>
                   )}
-                  <ArrowRight size={10} className="opacity-70 group-hover:translate-x-0.5 transition-transform" />
+                  <ArrowRight size={10} className="shrink-0 opacity-70 group-hover:translate-x-0.5 transition-transform" />
                 </span>
                 {isHovered && (
                   <span className="mt-1 text-[8px] font-mono uppercase tracking-[0.14em] text-[#F5E6D3]/80 leading-none whitespace-nowrap">

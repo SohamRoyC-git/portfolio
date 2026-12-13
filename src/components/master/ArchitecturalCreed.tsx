@@ -340,7 +340,7 @@ export const ArchitecturalCreed: React.FC = memo(() => {
 
         <section
           ref={stageRef}
-          className="relative z-10 w-full py-24 sm:py-28 lg:py-36 px-5 sm:px-8 md:px-16 lg:px-24"
+          className="relative z-10 w-full pt-28 pb-20 sm:py-28 lg:py-36 px-5 sm:px-8 md:px-16 lg:px-24"
         >
           <div
             ref={containerRef}

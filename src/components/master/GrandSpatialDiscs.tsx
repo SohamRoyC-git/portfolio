@@ -500,12 +500,12 @@ export const GrandSpatialDiscs: React.FC = memo(() => {
         <div className="absolute top-0 inset-x-0 h-[1px] bg-[#EAD7C0]/30" />
 
         {/* Top Section Header & Telemetry */}
-        <div className="w-full max-w-7xl mx-auto flex items-center justify-between text-[10px] sm:text-[11px] font-sans font-bold uppercase tracking-[0.22em] text-[#CBB59D] pb-2 sm:pb-3 border-b border-[#EAD7C0]/20">
-          <div className="flex items-center gap-2 sm:gap-3">
-            <span className="w-2 h-2 rounded-full bg-[#FF8C38]" />
-            <span className="text-[#EAD7C0]">SELECTED COMMISSIONS // ARCHITECTURAL SHOWCASE</span>
+        <div className="w-full max-w-7xl mx-auto flex items-center justify-between gap-2 text-[10px] sm:text-[11px] font-sans font-bold uppercase tracking-[0.18em] sm:tracking-[0.22em] text-[#CBB59D] pb-2 sm:pb-3 border-b border-[#EAD7C0]/20">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <span className="w-2 h-2 shrink-0 rounded-full bg-[#FF8C38]" />
+            <span className="text-[#EAD7C0] truncate">SELECTED COMMISSIONS // SHOWCASE</span>
           </div>
-          <div className="flex items-center gap-3 sm:gap-4 text-xs font-mono">
+          <div className="flex items-center gap-2 sm:gap-4 text-xs font-mono shrink-0 whitespace-nowrap">
             <div className="hidden sm:flex items-center gap-1.5">
               {PROJECTS.map((_, dotIdx) => (
                 <span
@@ -517,7 +517,7 @@ export const GrandSpatialDiscs: React.FC = memo(() => {
               ))}
             </div>
             <span className="text-[#CBB59D]/70">DEPTH:</span>
-            <span className="text-[#FF8C38] font-bold">
+            <span className="text-[#FF8C38] font-bold whitespace-nowrap">
               <span ref={counterRef}>01</span> / 04
             </span>
           </div>

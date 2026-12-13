@@ -358,6 +358,7 @@ export default function Home() {
             accentColor="#F2462E"
             label="TECH STACK"
             pinOnOpen={true}
+            holdAfterOpenVh={110}
           />
 
           {/* Movement 03: Architectural Bento Matrix & Live Code */}

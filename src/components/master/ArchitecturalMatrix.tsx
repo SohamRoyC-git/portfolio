@@ -304,32 +304,38 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
         strokeDasharray: len,
         strokeDashoffset: len,
       });
-      gsap.to(targets, {
-        strokeDashoffset: 0,
-        ease: "none",
+      const tl = gsap.timeline({
         scrollTrigger: {
           trigger: sectionRef.current,
           scroller: scrollerEl,
-          start: "top -2%",
-          end: "bottom 70%",
-          scrub: 1.0,
+          start: "top top",
+          end: () => `+=${Math.round(window.innerHeight * 2.3)}`,
+          scrub: 0.9,
+          invalidateOnRefresh: true,
         },
       });
+      // 0 -> 1.2 (120vh): Wait while Portal 3 spiral finishes opening over pinned 0px Tech Stack
+      tl.to({}, { duration: 1.2 }, 0);
+      // 1.2 -> 2.3 (110vh): Draw ribbon 0% -> 100% while Tech Stack stays pinned before Portal 4 starts
+      tl.to(
+        targets,
+        {
+          strokeDashoffset: 0,
+          duration: 1.1,
+          ease: "none",
+        },
+        1.2
+      );
       if (textPathRef.current) {
-        gsap.fromTo(
+        tl.fromTo(
           textPathRef.current,
           { attr: { startOffset: "4%" } },
           {
             attr: { startOffset: "48%" },
+            duration: 1.1,
             ease: "none",
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              scroller: scrollerEl,
-              start: "top -2%",
-              end: "bottom 70%",
-              scrub: 1.1,
-            },
-          }
+          },
+          1.2
         );
       }
 
@@ -422,7 +428,7 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
     <section
       id="monument-matrix"
       ref={sectionRef}
-      className="relative w-full z-30 min-h-[100svh] py-24 sm:py-28 md:py-32 px-5 sm:px-8 md:px-12 lg:px-16 bg-[#EEE5D4] text-[#1D4A35] select-none overflow-hidden"
+      className="relative w-full z-30 min-h-[100svh] flex flex-col justify-center py-24 sm:py-28 md:py-32 px-5 sm:px-8 md:px-12 lg:px-16 bg-[#EEE5D4] text-[#1D4A35] select-none overflow-hidden"
     >
       {/* Background Architectural Mesh */}
       <div className="absolute inset-0 bg-[radial-gradient(#1D4A35_1px,transparent_1px)] [background-size:28px_28px] opacity-[0.07] pointer-events-none" />

@@ -19,6 +19,8 @@ interface BubblySpiralTransitionProps {
   label?: string;
   /** Pin the incoming section at top:0 while the spiral opens so it starts at 0% scrolled */
   pinOnOpen?: boolean;
+  /** Extra vh to keep targetEl pinned after the spiral finishes opening (e.g. for Tech Stack ribbon) */
+  holdAfterOpenVh?: number;
 }
 
 const easeInOutSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
@@ -30,6 +32,7 @@ export const BubblySpiralTransition: React.FC<BubblySpiralTransitionProps> = ({
   accentColor = "#F2462E",
   label,
   pinOnOpen = true,
+  holdAfterOpenVh = 0,
 }) => {
   const triggerRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -152,20 +155,20 @@ export const BubblySpiralTransition: React.FC<BubblySpiralTransitionProps> = ({
       let labelOpacity = 0;
       let labelScale = 0.96;
 
-      if (progress < 0.35) {
-        // Phase 1 (0 -> 0.35, 140svh): Hand-drawn spiral coils inward slowly over outgoing section
-        uEnd = easeInOutSine(progress / 0.35);
-      } else if (progress <= 0.6) {
-        // Phase 2 (0.35 -> 0.60, 100svh): 100% physically sealed by overlapping Forest Green coils
+      if (progress < 0.353) {
+        // Phase 1 (0 -> 0.353, 120vh): Hand-drawn spiral coils inward over outgoing section
+        uEnd = easeInOutSine(progress / 0.353);
+      } else if (progress <= 0.647) {
+        // Phase 2 (0.353 -> 0.647, 100vh): 100% physically sealed by overlapping Forest Green coils
         uEnd = 1;
-        if (progress >= 0.38 && progress <= 0.57) {
-          const midT = (progress - 0.38) / 0.19;
+        if (progress >= 0.39 && progress <= 0.61) {
+          const midT = (progress - 0.39) / 0.22;
           labelOpacity = Math.sin(midT * Math.PI);
           labelScale = 0.96 + 0.04 * Math.sin(midT * Math.PI);
         }
       } else {
-        // Phase 3 (0.60 -> 1.00, 160svh): Spiral unwinds smoothly from center revealing pinned page at 0px
-        const openEase = easeInOutSine((progress - 0.6) / 0.4);
+        // Phase 3 (0.647 -> 1.00, 120vh): Spiral unwinds smoothly from center revealing pinned page at 0px
+        const openEase = easeInOutSine((progress - 0.647) / 0.353);
         uEnd = 1 - openEase;
       }
 
@@ -191,11 +194,12 @@ export const BubblySpiralTransition: React.FC<BubblySpiralTransitionProps> = ({
     const targetEl = document.querySelector(targetSelector) as HTMLElement | null;
 
     if (pinOnOpen && targetEl) {
+      const totalPinFactor = 1.2 + holdAfterOpenVh / 100;
       pinTrigger = ScrollTrigger.create({
         trigger: targetEl,
         scroller: scrollerEl,
         start: "top top",
-        end: () => `+=${Math.round(window.innerHeight * 1.6)}`,
+        end: () => `+=${Math.round(window.innerHeight * totalPinFactor)}`,
         pin: true,
         pinSpacing: true,
         anticipatePin: 1,
@@ -207,7 +211,7 @@ export const BubblySpiralTransition: React.FC<BubblySpiralTransitionProps> = ({
       trigger: triggerEl,
       scroller: scrollerEl,
       start: "top bottom",
-      end: () => `+=${Math.round(window.innerHeight * 4.0)}`,
+      end: () => `+=${Math.round(window.innerHeight * 3.4)}`,
       scrub: 1.15,
       invalidateOnRefresh: true,
       onUpdate: (self) => {
@@ -234,15 +238,15 @@ export const BubblySpiralTransition: React.FC<BubblySpiralTransitionProps> = ({
       portalTrigger.kill();
       if (pinTrigger) pinTrigger.kill();
     };
-  }, [targetSelector, spiralColor, accentColor, label, pinOnOpen]);
+  }, [targetSelector, spiralColor, accentColor, label, pinOnOpen, holdAfterOpenVh]);
 
   return (
     <>
-      {/* 140svh seamless spacer matching outgoing section bottom so incoming never peeks during close */}
+      {/* 120svh seamless spacer matching outgoing section bottom (120vh close + 100vh sealed + 120vh open = 340vh) */}
       <div
         ref={triggerRef}
         aria-hidden="true"
-        className="relative w-full h-[140svh] pointer-events-none select-none z-10"
+        className="relative w-full h-[120svh] pointer-events-none select-none z-10"
         style={{ backgroundColor: fromBg }}
       />
 

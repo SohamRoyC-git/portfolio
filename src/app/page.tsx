@@ -321,7 +321,7 @@ export default function Home() {
         <main className="relative z-10">
           {/* Movement 01 + Portal 01: Hero stays sticky at 0px while spiral coils smoothly over it */}
           <div className="relative w-full bg-[#060709]">
-            <div id="hero-wrapper" className="sticky top-0 h-[100svh] w-full z-20 overflow-x-clip">
+            <div id="hero-wrapper" className="relative md:sticky md:top-0 md:h-[100svh] w-full z-20 overflow-x-clip">
               <MonumentalHero onExplore={() => handleNavigate("monument-creed")} onConnect={() => handleNavigate("monument-terminal")} />
             </div>
 

@@ -50,13 +50,19 @@ export const ArchitecturalCreed: React.FC = memo(() => {
           strokeDasharray: len,
           strokeDashoffset: len,
         });
+        const getDrawVh = () => {
+          const h = sectionRef.current?.offsetHeight || 2000;
+          const vh = Math.max(1, window.innerHeight);
+          return Math.max(0.8, (h - vh * 0.45) / vh);
+        };
+        const drawDur = getDrawVh();
         const creedTl = gsap.timeline({
           scrollTrigger: {
             trigger: sectionRef.current,
             scroller: scrollerEl,
             start: "top top",
-            end: () => `+=${(sectionRef.current?.offsetHeight || 2200) + Math.round(window.innerHeight * 0.7)}`,
-            scrub: 0.9,
+            end: () => `+=${Math.round(window.innerHeight * (1.5 + getDrawVh()))}`,
+            scrub: 0.2,
             invalidateOnRefresh: true,
           },
         });
@@ -66,7 +72,7 @@ export const ArchitecturalCreed: React.FC = memo(() => {
           targets,
           {
             strokeDashoffset: 0,
-            duration: 2.2,
+            duration: drawDur,
             ease: "none",
           },
           1.5
@@ -77,7 +83,7 @@ export const ArchitecturalCreed: React.FC = memo(() => {
             { attr: { startOffset: "4%" } },
             {
               attr: { startOffset: "52%" },
-              duration: 2.2,
+              duration: drawDur,
               ease: "none",
             },
             1.5

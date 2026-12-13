@@ -92,8 +92,9 @@ export const BubblySpiralTransition: React.FC<BubblySpiralTransitionProps> = ({
       const cx = width * 0.5;
       const cy = height * 0.5;
 
-      // Wide off-screen elliptical radii so the spiral glides in smoothly with zero edge pop-in
-      const rxMax = width * 0.78;
+      // Wide off-screen elliptical radii (balanced on portrait mobile so the coil doesn't squish)
+      const isPortrait = width < height;
+      const rxMax = isPortrait ? Math.max(width * 0.9, height * 0.5) : width * 0.78;
       const ryMax = height * 0.78;
       const turns = 2.85;
       const totalAngle = turns * Math.PI * 2;

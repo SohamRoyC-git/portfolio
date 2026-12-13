@@ -224,9 +224,9 @@ export const ArchitecturalCreed: React.FC = memo(() => {
         ref={sectionRef}
         className="relative w-full bg-[#EEE5D4] text-[#1D4A35] border-t border-[#1D4A35]/15 overflow-hidden"
       >
-        {/* Full-Height Sweeping 2D Ribbon (Mobile + Desktop: Weaves smoothly through all 4 pillars on scroll) */}
+        {/* Full-Height Sweeping 2D Ribbon (Mobile: right-margin track so copy stays 100% readable; Desktop: centered S-curve) */}
         <svg
-          className="block absolute left-1/2 -translate-x-1/2 inset-y-0 h-full w-[340px] sm:w-[480px] lg:w-[640px] pointer-events-none z-0 overflow-visible opacity-90 lg:opacity-100"
+          className="block absolute right-[-80px] sm:right-[-40px] lg:right-auto lg:left-1/2 lg:-translate-x-1/2 inset-y-0 h-full w-[220px] sm:w-[320px] lg:w-[640px] pointer-events-none z-0 overflow-visible opacity-90 lg:opacity-100"
           viewBox="0 0 640 1600"
           preserveAspectRatio="none"
           fill="none"
@@ -243,7 +243,7 @@ export const ArchitecturalCreed: React.FC = memo(() => {
 
         <section
           ref={stageRef}
-          className="relative z-10 w-full py-20 sm:py-24 md:py-28 lg:py-36 px-5 sm:px-8 md:px-16 lg:px-24"
+          className="relative z-10 w-full py-24 sm:py-28 lg:py-36 px-5 sm:px-8 md:px-16 lg:px-24"
         >
           <div
             ref={containerRef}
@@ -283,7 +283,7 @@ export const ArchitecturalCreed: React.FC = memo(() => {
             {/* Alternating Editorial Stream */}
             <div ref={gridRef} className="relative">
               {/* 4 Alternating Editorial Pillars */}
-              <div className="relative z-10 flex flex-col gap-16 sm:gap-20 md:gap-24 lg:gap-32">
+              <div className="relative z-10 flex flex-col gap-24 sm:gap-28 lg:gap-32">
                 {pillars.map((item, idx) => {
                   const Icon = item.icon;
                   const isLeft = idx % 2 === 0;
@@ -298,8 +298,8 @@ export const ArchitecturalCreed: React.FC = memo(() => {
                     >
                       {/* Borderless Editorial Pillar Content */}
                       <div
-                        className={`creed-stream-content group w-full lg:w-[42%] ${
-                          isLeft ? "lg:pr-8 text-left" : "lg:pl-8 text-left"
+                        className={`creed-stream-content group w-full pr-12 sm:pr-16 lg:w-[42%] ${
+                          isLeft ? "lg:pr-8 lg:pl-0 text-left" : "lg:pl-8 lg:pr-0 text-left"
                         }`}
                       >
                         {/* Top Tag + Oversized Tomato Red Numeral */}

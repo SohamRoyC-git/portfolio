@@ -342,14 +342,14 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
     <section
       id="monument-matrix"
       ref={sectionRef}
-      className="relative w-full z-30 min-h-[100svh] py-20 sm:py-28 md:py-32 px-4 sm:px-8 md:px-12 lg:px-16 bg-[#EEE5D4] text-[#1D4A35] border-t border-[#1D4A35]/15 select-none overflow-hidden"
+      className="relative w-full z-30 min-h-[100svh] py-24 sm:py-28 md:py-32 px-5 sm:px-8 md:px-12 lg:px-16 bg-[#EEE5D4] text-[#1D4A35] border-t border-[#1D4A35]/15 select-none overflow-hidden"
     >
       {/* Background Architectural Mesh */}
       <div className="absolute inset-0 bg-[radial-gradient(#1D4A35_1px,transparent_1px)] [background-size:28px_28px] opacity-[0.07] pointer-events-none" />
 
-      {/* Sideways Sweeping 2D Forest Ribbon (Mobile + Desktop: Guides across & behind the continuous tech stack) */}
+      {/* Sideways Sweeping 2D Forest Ribbon (Mobile: dedicated horizontal wave band between header & marquee; Desktop: full-bleed sideways wave) */}
       <svg
-        className="block absolute inset-0 w-full h-full pointer-events-none z-0 overflow-visible"
+        className="block absolute inset-x-0 top-[35%] h-[220px] lg:inset-0 lg:h-full w-full pointer-events-none z-0 overflow-visible"
         viewBox="0 0 1440 800"
         preserveAspectRatio="none"
         fill="none"
@@ -370,7 +370,7 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
         {/* TWO-COLUMN LAYOUT MIRRORING YOUR REFERENCE VIDEO                          */}
         {/* Left: Editorial Header & Trigger | Right: 4-Column Floating Marquee / Grid*/}
         {/* ========================================================================= */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 sm:gap-12 lg:gap-16 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-24 sm:gap-20 lg:gap-16 items-center">
           
           {/* ----------------------------------------------------------------------- */}
           {/* LEFT COLUMN: EDITORIAL NARRATIVE & EXPLORE ACTION                       */}

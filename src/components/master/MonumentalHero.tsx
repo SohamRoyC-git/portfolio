@@ -4,7 +4,6 @@ import React, { memo, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/dist/ScrollTrigger";
 import { ArrowDown, ArrowUpRight, Sparkles } from "lucide-react";
-import { ApekonDisintegrationCreed } from "./ApekonDisintegrationCreed";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -76,11 +75,6 @@ export const MonumentalHero: React.FC<MonumentalHeroProps> = memo(({ onExplore, 
   const statementDividerTopRef = useRef<HTMLDivElement | null>(null);
   const statementDividerBottomRef = useRef<HTMLDivElement | null>(null);
   const statementAttributionRef = useRef<HTMLDivElement | null>(null);
-
-  // Mobile Movement 02: 3D Sculptural Ribbon Creed Globe
-  const mobileCreedStageRef = useRef<HTMLDivElement | null>(null);
-  const globeProgressRef = useRef({ value: 0 });
-  const [creedProgress, setCreedProgress] = useState(0);
 
   // Desktop Refs
   const desktopSectionRef = useRef<HTMLElement | null>(null);
@@ -230,16 +224,6 @@ export const MonumentalHero: React.FC<MonumentalHeroProps> = memo(({ onExplore, 
 
       if (statementMetaRef.current) gsap.set(statementMetaRef.current, { opacity: 0, y: -8 });
       if (statementAttributionRef.current) gsap.set(statementAttributionRef.current, { opacity: 0, y: 8 });
-
-      // Mobile Movement 02: 3D Sculptural Ribbon Creed Globe Initial States
-      if (mobileCreedStageRef.current) {
-        gsap.set(mobileCreedStageRef.current, {
-          opacity: 0,
-          pointerEvents: "none",
-          scale: 1,
-          filter: "blur(0px)",
-        });
-      }
 
       const statementWords = statementHeadlineRef.current?.querySelectorAll(".statement-word");
       if (statementWords && statementWords.length > 0) {
@@ -404,7 +388,7 @@ export const MonumentalHero: React.FC<MonumentalHeroProps> = memo(({ onExplore, 
       masterTl.to({}, { duration: 0.40 }, 8.80);
 
       // Phase 9 (9.20 -> 9.75): Ethereal Optical Depth Dissolve
-      // The statement typography scales gently and dissolves into the void with soft optical blur
+      // The statement typography scales gently and dissolves into the void cleanly before Creed
       if (statementContainerRef.current) {
         masterTl.to(
           statementContainerRef.current,
@@ -418,32 +402,6 @@ export const MonumentalHero: React.FC<MonumentalHeroProps> = memo(({ onExplore, 
           9.20
         );
       }
-
-      // =======================================================================
-      // MOVEMENT 02: FOUNDATION ARCHITECTURE (3D SCULPTURAL RIBBON CREED GLOBE)
-      // Emerges smoothly on the same Z-axis directly from the obsidian void.
-      // Clean luxury sculptural aesthetic (Pure Matte White & Slate Shadows).
-      // =======================================================================
-      if (mobileCreedStageRef.current) {
-        masterTl.fromTo(
-          mobileCreedStageRef.current,
-          { opacity: 0, scale: 0.90, filter: "blur(8px)", pointerEvents: "none" },
-          { opacity: 1, scale: 1.0, filter: "blur(0px)", pointerEvents: "auto", duration: 0.65, ease: "power2.out" },
-          9.35
-        );
-      }
-
-      // Smoothly drive globe rotation progress across the 4 pillars and into Project 01 (0 -> 1)
-      masterTl.to(
-        globeProgressRef.current,
-        {
-          value: 1,
-          duration: 10.20,
-          ease: "none",
-          onUpdate: () => setCreedProgress(globeProgressRef.current.value),
-        },
-        9.80
-      );
 
       return () => {
         if (cueTween) cueTween.kill();
@@ -481,16 +439,12 @@ export const MonumentalHero: React.FC<MonumentalHeroProps> = memo(({ onExplore, 
       {/* ========================================================================= */}
       <div
         ref={mobileContainerRef}
-        className="md:hidden relative w-full h-[550vh] bg-[#060709] overflow-clip"
+        className="md:hidden relative w-full h-[310vh] bg-[#060709] overflow-clip"
       >
-        {/* Navigation & Explore Anchors for Statement & Creed phases */}
+        {/* Navigation & Explore Anchor for Statement phase */}
         <div
           id="monument-statement-mobile"
-          className="absolute top-[38%] inset-x-0 h-[1px] pointer-events-none"
-        />
-        <div
-          id="monument-creed-mobile"
-          className="absolute top-[52%] inset-x-0 h-[1px] pointer-events-none"
+          className="absolute top-[62%] inset-x-0 h-[1px] pointer-events-none"
         />
 
         {/* 100svh Sticky 3D Camera Viewport (Zero Y-axis translation throughout!) */}
@@ -710,16 +664,6 @@ export const MonumentalHero: React.FC<MonumentalHeroProps> = memo(({ onExplore, 
               </div>
             </div>
           </div>
-
-          {/* 7. MOVEMENT 02: APEKON PROCEDURAL DISINTEGRATION CREED */}
-          <div
-            id="mobile-creed-stage"
-            ref={mobileCreedStageRef}
-            className="absolute inset-0 z-30 flex flex-col justify-center items-center pointer-events-none opacity-0 select-none will-change-[transform,opacity,filter] overflow-hidden"
-          >
-            <ApekonDisintegrationCreed progress={creedProgress} />
-          </div>
-
 
         </div>
       </div>

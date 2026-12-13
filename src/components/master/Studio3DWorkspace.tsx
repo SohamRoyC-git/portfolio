@@ -635,12 +635,22 @@ export const Studio3DWorkspace = memo(function Studio3DWorkspace({
       wordStartTime: number,
       animTime: number,
       charStagger: number = 0.18,
-      charDuration: number = 0.65
+      charDuration: number = 0.65,
+      maxWidth?: number
     ) => {
       ctx.save();
-      ctx.font = `900 ${fontSize}px ${fontFamily}`;
+      let fittedFontSize = fontSize;
+      ctx.font = `900 ${fittedFontSize}px ${fontFamily}`;
       ctx.textBaseline = baseline;
       ctx.letterSpacing = "0.02em";
+
+      if (maxWidth && maxWidth > 0) {
+        const rawWidth = ctx.measureText(text).width;
+        if (rawWidth > maxWidth) {
+          fittedFontSize = Math.floor(fontSize * (maxWidth / rawWidth));
+          ctx.font = `900 ${fittedFontSize}px ${fontFamily}`;
+        }
+      }
 
       const chars = Array.from(text);
       const charWidths: number[] = [];
@@ -671,8 +681,8 @@ export const Studio3DWorkspace = memo(function Studio3DWorkspace({
 
           // Vertical chisel / drafting pen stroke reveal
           if (p < 0.99) {
-            const letterH = fontSize * 1.15;
-            const topY = baseline === "top" ? y : y - fontSize;
+            const letterH = fittedFontSize * 1.15;
+            const topY = baseline === "top" ? y : y - fittedFontSize;
             ctx.beginPath();
             ctx.rect(curX - 4, topY - 6, charW + 8, letterH * Math.min(1.0, p * 1.5) + 10);
             ctx.clip();
@@ -718,19 +728,20 @@ export const Studio3DWorkspace = memo(function Studio3DWorkspace({
       const cH = textCanvas.height;
 
       if (isMobile) {
-        // MOBILE PORTRAIT (Proportional to tall vertical screen)
-        const welcomeFontSize = 165;
-        const portfolioFontSize = 155;
-        const leftMargin = 60;
-        const rightMargin = cW - 60;
+        // MOBILE PORTRAIT (Fits cleanly inside 1080px width with generous margins above & below globe)
+        const welcomeFontSize = 130;
+        const portfolioFontSize = 118;
+        const leftMargin = 56;
+        const rightMargin = cW - 56;
+        const maxLineW = cW - 112;
 
         // Top-Left: WELCOME (solid warm ivory) + TO (hollow wireframe outline below WELCOME)
-        drawLetterString(tCtx, "WELCOME", leftMargin, 210, welcomeFontSize, fontFamily, "left", "top", false, 0.0, animTime, 0.16, 0.60);
-        drawLetterString(tCtx, "TO", leftMargin, 385, welcomeFontSize, fontFamily, "left", "top", true, 1.90, animTime, 0.22, 0.50);
+        drawLetterString(tCtx, "WELCOME", leftMargin, 145, welcomeFontSize, fontFamily, "left", "top", false, 0.0, animTime, 0.16, 0.60, maxLineW);
+        drawLetterString(tCtx, "TO", leftMargin, 285, welcomeFontSize, fontFamily, "left", "top", true, 1.90, animTime, 0.22, 0.50, maxLineW);
 
         // Bottom-Right: MY (hollow wireframe outline above PORTFOLIO) + PORTFOLIO (solid warm ivory)
-        drawLetterString(tCtx, "MY", rightMargin, cH - 365, welcomeFontSize, fontFamily, "right", "bottom", true, 3.00, animTime, 0.22, 0.50);
-        drawLetterString(tCtx, "PORTFOLIO", rightMargin, cH - 200, portfolioFontSize, fontFamily, "right", "bottom", false, 4.10, animTime, 0.16, 0.60);
+        drawLetterString(tCtx, "MY", rightMargin, cH - 275, welcomeFontSize, fontFamily, "right", "bottom", true, 3.00, animTime, 0.22, 0.50, maxLineW);
+        drawLetterString(tCtx, "PORTFOLIO", rightMargin, cH - 140, portfolioFontSize, fontFamily, "right", "bottom", false, 4.10, animTime, 0.16, 0.60, maxLineW);
       } else {
         // DESKTOP: Monumental Druk Diagonal (Solid Ivory vs. 1px Razor-Sharp Hollow Wireframe)
         const welcomeFontSize = Math.min(270, Math.round(cH * 0.18));

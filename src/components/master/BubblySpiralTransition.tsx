@@ -6,22 +6,22 @@ import gsap from "gsap";
 interface BubblySpiralTransitionProps {
   /** CSS selector of the incoming section */
   targetSelector: string;
-  /** Outgoing section background color so the spacer enters invisibly (zero green bar) */
+  /** Outgoing section background color so the bridge spacer is 100% invisible */
   fromBg?: string;
-  /** Primary portal fill color (e.g. Forest Green #1D4A35) */
+  /** Primary marker ribbon color (Forest Green #1D4A35) */
   spiralColor?: string;
-  /** Secondary bubbly accent curl color */
+  /** Leading brush-tip / accent edge color */
   accentColor?: string;
   /** Optional short label briefly shown at the sealed midpoint */
   label?: string;
 }
 
 /**
- * True Spiraling-Inward & Center-Outward Bubbly 2D Portal Transition.
- *  - Spacer is 100% `fromBg` so NO green bar ever peeks before the spiral coils in.
- *  - Close (u: 0 -> 1): 4 thick, rounded, bubbly spiral arms coil inward from the edges until they seal the center.
- *  - Hold  (u: 1 -> 2): Viewport stays 100% sealed while incoming section travels to top: 0.
- *  - Open  (u: 2 -> 3): 4 thick, rounded, bubbly spiral arms unwind outward from the center to reveal the new section.
+ * Hand-Drawn Marker Spiral Portal Transition:
+ *  - Close (u: 0 -> 1): A single ~220px-wide rounded Forest Green ribbon coils 2.5 turns
+ *    inward from the outer perimeter until it fills the viewport at the center.
+ *  - Hold  (u: 1 -> 2): Viewport stays sealed while the incoming section reaches top: 0.
+ *  - Open  (u: 2 -> 3): Uncoils outward from the center along the same 2.5-turn spiral.
  */
 export function BubblySpiralTransition({
   targetSelector,
@@ -59,42 +59,42 @@ export function BubblySpiralTransition({
     };
 
     /**
-     * Draws 4 thick, rounded, bubbly spiral arms coiling between `startR` and `endR`.
+     * Traces a single continuous 2.5-turn Archimedean spiral between sStart and sEnd
+     * (s = 0 is outer corner, s = 1 is center).
      */
-    const drawBubblySpiralCoils = (
+    const strokeMarkerSpiral = (
       cx: number,
       cy: number,
-      startR: number,
-      endR: number,
+      maxR: number,
+      sStart: number,
+      sEnd: number,
       spin: number,
-      armWidth: number,
-      wobbleAmp: number,
+      lineWidth: number,
       color: string
     ) => {
-      const arms = 4;
-      const turns = 1.35;
-      const steps = 72;
+      if (Math.abs(sEnd - sStart) < 0.002) return;
+      const turns = 2.5;
+      const steps = 160;
+      const lo = Math.min(sStart, sEnd);
+      const hi = Math.max(sStart, sEnd);
 
       ctx.strokeStyle = color;
-      ctx.lineWidth = Math.max(4, armWidth);
+      ctx.lineWidth = lineWidth;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
 
-      for (let a = 0; a < arms; a++) {
-        const baseAngle = (a * Math.PI * 2) / arms + spin;
-        ctx.beginPath();
-        for (let i = 0; i <= steps; i++) {
-          const s = i / steps;
-          const theta = baseAngle + s * turns * Math.PI * 2;
-          const bubble = Math.sin(s * Math.PI * 5 + spin) * wobbleAmp;
-          const r = Math.max(0, startR + (endR - startR) * s + bubble);
-          const x = cx + Math.cos(theta) * r;
-          const y = cy + Math.sin(theta) * r;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const s = lo + (hi - lo) * (i / steps);
+        const theta = spin + s * turns * Math.PI * 2;
+        const wobble = Math.sin(s * Math.PI * 9 + spin * 0.5) * 14;
+        const r = Math.max(0, maxR * (1 - s) + wobble * (1 - s));
+        const x = cx + Math.cos(theta) * r;
+        const y = cy + Math.sin(theta) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
       }
+      ctx.stroke();
     };
 
     const renderU = (u: number) => {
@@ -109,56 +109,43 @@ export function BubblySpiralTransition({
 
       const cx = width * 0.5;
       const cy = height * 0.5;
-      const maxR = Math.hypot(cx, cy) * 1.18;
+      const maxR = Math.hypot(cx, cy) * 1.12;
+      const baseRibbonWidth = Math.max(190, Math.min(270, Math.min(width, height) * 0.28));
 
       if (u < 1) {
-        // PHASE 1: 4 bubbly spiral arms coil INWARD from outer edges to seal center
+        // PHASE 1: Single thick marker ribbon spirals 2.5 turns INWARD from edge to center
         const p = u;
         const ease = 0.5 - 0.5 * Math.cos(Math.PI * p);
+        const spin = -Math.PI * 0.35 + ease * 0.45;
+        const markerW = baseRibbonWidth * (0.95 + ease * 0.45);
 
-        const startR = maxR * 1.08;
-        const endR = maxR * (1 - ease);
-        const armWidth = 68 + ease * (maxR * 0.58);
-        const spin = ease * Math.PI * 1.45;
-        const wobble = Math.sin(ease * Math.PI) * 28;
-
-        // Trailing bubbly accent curl slightly ahead of main Forest Green coils
-        drawBubblySpiralCoils(
+        // Leading Tomato Red / Cream brush tip slightly ahead of the Forest Green ribbon
+        strokeMarkerSpiral(
           cx,
           cy,
-          startR,
-          Math.max(0, endR - 18),
-          spin + 0.18,
-          armWidth * 1.08,
-          wobble,
+          maxR,
+          0,
+          Math.min(1, ease + 0.04),
+          spin,
+          markerW * 1.06,
           accentColor
         );
-        drawBubblySpiralCoils(
-          cx,
-          cy,
-          startR,
-          endR,
-          spin,
-          armWidth,
-          wobble,
-          spiralColor
-        );
+        strokeMarkerSpiral(cx, cy, maxR, 0, ease, spin, markerW, spiralColor);
 
-        // Gently seal the final center dot at the end of close
-        if (ease > 0.72) {
-          const dotT = (ease - 0.72) / 0.28;
-          ctx.beginPath();
-          ctx.arc(cx, cy, maxR * 0.28 * dotT, 0, Math.PI * 2);
+        if (ease > 0.86) {
+          const fillT = (ease - 0.86) / 0.14;
+          ctx.globalAlpha = fillT;
           ctx.fillStyle = spiralColor;
-          ctx.fill();
+          ctx.fillRect(0, 0, width, height);
+          ctx.globalAlpha = 1;
         }
 
         if (labelRef.current) {
-          const a = Math.max(0, (p - 0.65) / 0.35);
+          const a = Math.max(0, (p - 0.72) / 0.28);
           labelRef.current.style.opacity = a.toFixed(3);
         }
       } else if (u <= 2) {
-        // PHASE 2: 100% sealed
+        // PHASE 2: Sealed
         ctx.fillStyle = spiralColor;
         ctx.fillRect(0, 0, width, height);
         if (labelRef.current) {
@@ -166,45 +153,45 @@ export function BubblySpiralTransition({
           labelRef.current.style.transform = "translate(-50%, -50%) scale(1)";
         }
       } else {
-        // PHASE 3: 4 bubbly spiral arms unwind OUTWARD from center to reveal new section
+        // PHASE 3: Uncoils OUTWARD from the center along the 2.5-turn spiral
         const p = u - 2;
         const ease = 0.5 - 0.5 * Math.cos(Math.PI * p);
+        const spin = -Math.PI * 0.35 + 0.45 + ease * 0.45;
+        const markerW = baseRibbonWidth * (1.05 + ease * 0.55);
 
         ctx.fillStyle = spiralColor;
         ctx.fillRect(0, 0, width, height);
 
-        const openR = maxR * 1.15 * ease;
-        const armWidth = 56 + ease * (maxR * 0.65);
-        const spin = Math.PI * 1.45 + ease * Math.PI * 1.55;
-        const wobble = Math.sin(ease * Math.PI) * 26;
-
-        // Accent spiral rim around the opening center-out spiral
-        drawBubblySpiralCoils(
+        // Accent spiral rim around the unwinding cutout
+        strokeMarkerSpiral(
           cx,
           cy,
-          0,
-          openR + 24,
-          spin - 0.16,
-          armWidth * 1.14,
-          wobble,
+          maxR,
+          Math.max(0, 1 - ease - 0.045),
+          1,
+          spin,
+          markerW * 1.12,
           accentColor
         );
 
-        // Carve out the center-out spiraling aperture
+        // Carve out from center (s=1) outward toward perimeter (s=0)
         ctx.globalCompositeOperation = "destination-out";
-        ctx.beginPath();
-        ctx.arc(cx, cy, maxR * 0.42 * ease, 0, Math.PI * 2);
-        ctx.fill();
-        drawBubblySpiralCoils(
+        strokeMarkerSpiral(
           cx,
           cy,
-          0,
-          openR,
+          maxR,
+          Math.max(0, 1 - ease),
+          1,
           spin,
-          armWidth,
-          wobble,
+          markerW,
           "#000"
         );
+        if (ease > 0.86) {
+          ctx.globalAlpha = (ease - 0.86) / 0.14;
+          ctx.fillStyle = "#000";
+          ctx.fillRect(0, 0, width, height);
+          ctx.globalAlpha = 1;
+        }
         ctx.globalCompositeOperation = "source-over";
 
         if (labelRef.current) {
@@ -224,6 +211,7 @@ export function BubblySpiralTransition({
       const spacerTop = spacerEl.getBoundingClientRect().top;
       const targetTop = targetEl.getBoundingClientRect().top;
 
+      // Symmetric ~75vh close (spacerTop: 100vh -> 25vh)
       if (spacerTop >= vh) {
         return 0;
       }
@@ -234,8 +222,9 @@ export function BubblySpiralTransition({
       if (targetTop > 0) {
         return 1.5;
       }
-      if (targetTop > -(vh * 0.14)) {
-        const p = (-targetTop) / (vh * 0.14);
+      // Smooth ~42vh open as incoming section enters top: 0
+      if (targetTop > -(vh * 0.42)) {
+        const p = (-targetTop) / (vh * 0.42);
         return 2 + Math.min(1, Math.max(0, p));
       }
       return 3;
@@ -246,10 +235,10 @@ export function BubblySpiralTransition({
       if (Math.abs(targetU - smoothedU) > 2.4) {
         smoothedU = targetU;
       } else {
-        smoothedU += (targetU - smoothedU) * 0.12;
+        smoothedU += (targetU - smoothedU) * 0.085;
       }
 
-      if (Math.abs(smoothedU - lastDrawnU) > 0.0008) {
+      if (Math.abs(smoothedU - lastDrawnU) > 0.0006) {
         lastDrawnU = smoothedU;
         renderU(smoothedU);
       }
@@ -270,11 +259,11 @@ export function BubblySpiralTransition({
 
   return (
     <>
-      {/* Seamless 100% fromBg spacer (never shows a green bar before the spiral coils in) */}
+      {/* Seamless 100% fromBg spacer (~75svh) */}
       <div
         ref={spacerRef}
         aria-hidden="true"
-        className="pointer-events-none relative w-full h-[65svh]"
+        className="pointer-events-none relative w-full h-[75svh]"
         style={{ backgroundColor: fromBg }}
       />
       <div

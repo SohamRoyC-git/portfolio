@@ -286,6 +286,7 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
   const sectionRef = useRef<HTMLElement | null>(null);
   const ribbonSvgRef = useRef<SVGSVGElement | null>(null);
   const sidewaysRibbonRef = useRef<SVGPathElement | null>(null);
+  const sidewaysMaskPathRef = useRef<SVGPathElement | null>(null);
   const textPathRef = useRef<SVGTextPathElement | null>(null);
 
   useEffect(() => {
@@ -298,11 +299,12 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
       const pathEl = sidewaysRibbonRef.current;
       if (!pathEl || !sectionRef.current) return;
       const len = pathEl.getTotalLength();
-      gsap.set(pathEl, {
+      const targets = sidewaysMaskPathRef.current ? [pathEl, sidewaysMaskPathRef.current] : [pathEl];
+      gsap.set(targets, {
         strokeDasharray: len,
         strokeDashoffset: len,
       });
-      gsap.to(pathEl, {
+      gsap.to(targets, {
         strokeDashoffset: 0,
         ease: "none",
         scrollTrigger: {
@@ -313,6 +315,23 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
           scrub: 0.6,
         },
       });
+      if (textPathRef.current) {
+        gsap.fromTo(
+          textPathRef.current,
+          { attr: { startOffset: "4%" } },
+          {
+            attr: { startOffset: "48%" },
+            ease: "none",
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              scroller: scrollerEl,
+              start: "top 12%",
+              end: "bottom 92%",
+              scrub: 0.75,
+            },
+          }
+        );
+      }
 
       const matrixRule = sectionRef.current.querySelector(".matrix-rule");
       if (matrixRule) {
@@ -405,9 +424,6 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
       ref={sectionRef}
       className="relative w-full z-30 min-h-[100svh] py-24 sm:py-28 md:py-32 px-5 sm:px-8 md:px-12 lg:px-16 bg-[#EEE5D4] text-[#1D4A35] select-none overflow-hidden"
     >
-      {/* Fluid Top & Bottom Color-Bridge Gradients */}
-      <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#2D0A12]/20 to-transparent pointer-events-none z-10" />
-      <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#060709]/20 to-transparent pointer-events-none z-10" />
       {/* Background Architectural Mesh */}
       <div className="absolute inset-0 bg-[radial-gradient(#1D4A35_1px,transparent_1px)] [background-size:28px_28px] opacity-[0.07] pointer-events-none" />
 
@@ -419,6 +435,18 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
         preserveAspectRatio="none"
         fill="none"
       >
+        <defs>
+          <mask id="matrix-ribbon-mask" maskUnits="userSpaceOnUse">
+            <path
+              ref={sidewaysMaskPathRef}
+              d="M -50 240 C 200 70, 420 460, 680 310 C 890 190, 740 40, 640 160 C 540 280, 860 560, 1140 430 C 1320 345, 1380 480, 1490 410"
+              stroke="#FFFFFF"
+              strokeWidth="36"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </mask>
+        </defs>
         <path
           id="matrix-ribbon-path"
           ref={sidewaysRibbonRef}
@@ -429,6 +457,7 @@ export const ArchitecturalMatrix: React.FC = memo(() => {
           strokeLinejoin="round"
         />
         <text
+          mask="url(#matrix-ribbon-mask)"
           fill="#FAF5EB"
           fontSize="13"
           fontWeight="700"

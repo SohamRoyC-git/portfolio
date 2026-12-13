@@ -28,6 +28,7 @@ export const ArchitecturalCreed: React.FC = memo(() => {
   const gridRef = useRef<HTMLDivElement | null>(null);
   const ribbonSvgRef = useRef<SVGSVGElement | null>(null);
   const ribbonPathRef = useRef<SVGPathElement | null>(null);
+  const ribbonMaskPathRef = useRef<SVGPathElement | null>(null);
   const textPathRef = useRef<SVGTextPathElement | null>(null);
 
   useEffect(() => {
@@ -40,15 +41,16 @@ export const ArchitecturalCreed: React.FC = memo(() => {
     const ctx = gsap.context(() => {
       const isDesktop = window.innerWidth >= 768;
 
-      // 1. Continuous Sweeping Thick 2D Trim-Path SVG Ribbon (smooth GPU scrub, no per-frame DOM thrashing)
+      // 1. Continuous Sweeping Thick 2D Trim-Path SVG Ribbon + Masked Text-on-Path Reveal
       [ribbonPathRef.current].forEach((pathEl) => {
         if (!pathEl || !sectionRef.current) return;
         const len = pathEl.getTotalLength();
-        gsap.set(pathEl, {
+        const targets = ribbonMaskPathRef.current ? [pathEl, ribbonMaskPathRef.current] : [pathEl];
+        gsap.set(targets, {
           strokeDasharray: len,
           strokeDashoffset: len,
         });
-        gsap.to(pathEl, {
+        gsap.to(targets, {
           strokeDashoffset: 0,
           ease: "none",
           scrollTrigger: {
@@ -59,6 +61,23 @@ export const ArchitecturalCreed: React.FC = memo(() => {
             scrub: 0.6,
           },
         });
+        if (textPathRef.current) {
+          gsap.fromTo(
+            textPathRef.current,
+            { attr: { startOffset: "4%" } },
+            {
+              attr: { startOffset: "52%" },
+              ease: "none",
+              scrollTrigger: {
+                trigger: sectionRef.current,
+                scroller: scrollerEl,
+                start: "top 12%",
+                end: "bottom 92%",
+                scrub: 0.75,
+              },
+            }
+          );
+        }
       });
 
       // 2. Editorial Header & Trim-Path Hairline Reveal
@@ -264,9 +283,6 @@ export const ArchitecturalCreed: React.FC = memo(() => {
         ref={sectionRef}
         className="relative w-full bg-[#EEE5D4] text-[#1D4A35] overflow-hidden"
       >
-        {/* Fluid Top & Bottom Color-Bridge Gradients (Lusion-style seamless transitions) */}
-        <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#060709]/20 to-transparent pointer-events-none z-10" />
-        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#2D0A12]/20 to-transparent pointer-events-none z-10" />
         {/* Full-Height Two26-Inspired Sweeping Cursive Loop Ribbon with Text-on-Path */}
         <svg
           ref={ribbonSvgRef}
@@ -275,6 +291,18 @@ export const ArchitecturalCreed: React.FC = memo(() => {
           preserveAspectRatio="none"
           fill="none"
         >
+          <defs>
+            <mask id="creed-ribbon-mask" maskUnits="userSpaceOnUse">
+              <path
+                ref={ribbonMaskPathRef}
+                d="M 760 -30 C 780 180, 560 280, 390 360 C 160 460, 120 260, 320 250 C 560 238, 660 540, 260 720 C 40 820, 60 1050, 410 1120 C 680 1174, 710 960, 510 970 C 310 980, 240 1320, 440 1630"
+                stroke="#FFFFFF"
+                strokeWidth="36"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </mask>
+          </defs>
           <path
             id="creed-ribbon-path"
             ref={ribbonPathRef}
@@ -285,6 +313,7 @@ export const ArchitecturalCreed: React.FC = memo(() => {
             strokeLinejoin="round"
           />
           <text
+            mask="url(#creed-ribbon-mask)"
             fill="#FAF5EB"
             fontSize="13"
             fontWeight="700"

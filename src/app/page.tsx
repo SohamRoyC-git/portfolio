@@ -337,25 +337,15 @@ export default function Home() {
         style={{ WebkitOverflowScrolling: "touch" }}
       >
         <main className="relative z-10">
-          {/* Movement 01: Hero + Kinetic Statement grouped so Hero unsticks cleanly before Creed */}
-          <div className="relative">
-            <div id="hero-wrapper" className="relative w-full z-30 md:z-10 overflow-x-clip md:sticky md:top-0 md:h-[100svh] will-change-[transform,opacity]">
-              <MonumentalHero onExplore={() => handleNavigate("monument-statement")} onConnect={() => handleNavigate("monument-terminal")} />
-            </div>
-            <BubblySpiralTransition
-              targetSelector="#monument-statement"
-              fromBg="#060709"
-              spiralColor="#1D4A35"
-              accentColor="#F2462E"
-              label="MANIFESTO // 00"
-            />
-            <KineticStatement />
+          {/* Movement 01: Hero directly spiraling into Creed (Quote section removed per user choice) */}
+          <div id="hero-wrapper" className="relative w-full z-30 md:z-10 overflow-x-clip">
+            <MonumentalHero onExplore={() => handleNavigate("monument-creed")} onConnect={() => handleNavigate("monument-terminal")} />
           </div>
 
-          {/* Spiral Portal 01: Hero/Statement -> Creed */}
+          {/* Spiral Portal 01: Hero -> Creed */}
           <BubblySpiralTransition
             targetSelector="#monument-creed"
-            fromBg="#18040A"
+            fromBg="#060709"
             spiralColor="#1D4A35"
             accentColor="#F2462E"
             label="FOUNDATIONS // 01"

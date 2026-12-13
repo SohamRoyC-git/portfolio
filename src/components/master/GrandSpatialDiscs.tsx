@@ -285,7 +285,7 @@ export const GrandSpatialDiscs: React.FC = memo(() => {
 
       // Mobile & Desktop: Stage stays visible and scrolls cleanly from top top (no negative margin overlap)
 
-      // 2. Master Scrub Timeline for Project Transitions (Crisp, Responsive Inertia)
+      // 2. Master Scrub Timeline for Project Transitions (Holds Project 01 Izieat during Portal 2 240vh open)
       const masterTl = gsap.timeline({
         scrollTrigger: {
           trigger: sectionRef.current,
@@ -293,11 +293,11 @@ export const GrandSpatialDiscs: React.FC = memo(() => {
           end: "bottom 140%",
           scrub: isDesktop ? 0.6 : 0.5,
           onUpdate: (self) => {
-            const p = self.progress;
+            const projP = Math.max(0, Math.min(1, (self.progress - 0.49) / 0.51));
             if (progressBarRef.current) {
-              progressBarRef.current.style.transform = `scaleX(${p})`;
+              progressBarRef.current.style.transform = `scaleX(${projP})`;
             }
-            const idx = Math.min(PROJECTS.length - 1, Math.floor(p * PROJECTS.length));
+            const idx = Math.min(PROJECTS.length - 1, Math.floor(projP * PROJECTS.length));
             setActiveIdx(idx);
             if (counterRef.current) {
               counterRef.current.textContent = PROJECTS[idx].num;
@@ -342,10 +342,11 @@ export const GrandSpatialDiscs: React.FC = memo(() => {
       // Includes 20% resting pause on each project so it stays locked and readable,
       // followed by an 80% smooth solid inside-out bloom transition.
       const numSteps = PROJECTS.length - 1;
+      const openHold = 0.96;
       const stepDuration = 1 / numSteps;
 
       for (let i = 0; i < numSteps; i++) {
-        const stepStart = i * stepDuration;
+        const stepStart = openHold + i * stepDuration;
         const transitionStart = stepStart + stepDuration * 0.20;
         const transitionDuration = stepDuration * 0.80;
         const transitionEnd = transitionStart + transitionDuration;
@@ -459,7 +460,7 @@ export const GrandSpatialDiscs: React.FC = memo(() => {
       id="monument-exhibition"
       ref={sectionRef}
       className="relative w-full z-40 mt-0"
-      style={{ height: "calc(100svh + 2600px)" }}
+      style={{ height: "calc(100svh + 240vh + 2600px)" }}
     >
       {/* Sticky 100svh Architectural Stage (Rich Wine Red & Warm Italian Light Sand) */}
       <section
